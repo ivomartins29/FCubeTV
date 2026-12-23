@@ -38,7 +38,7 @@ When an M3U entry names a referrer page, the player has a **Website** button tha
 
 An address in a list without `.m3u8` or `.mpd` is checked when opened, and uses the same player if it turns out to be HLS or DASH.
 
-**Play link** plays an `https://` `.m3u8` address. When the stream offers several resolutions they are listed in the player, starting on the highest; **Auto** follows your connection speed. The player loads [hls.js](https://github.com/video-dev/hls.js) from jsDelivr, so it needs internet access, and the stream's server must allow playback from other sites. `.mpd` (DASH) addresses play too, using [dash.js](https://github.com/Dash-Industry-Forum/dash.js); DRM-protected streams don't. `.m3u8` and `.mpd` links in the schedule or channel list play the same way. When an M3U entry names a user agent, referrer or origin (`#EXTVLCOPT`), the app sends it with the stream's requests. A public test stream: `https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8`
+**Play link** plays an `https://` `.m3u8` address. When the stream offers several resolutions they are listed in the player, starting on the highest; **Auto** follows your connection speed. They play with [hls.js](https://github.com/video-dev/hls.js), which comes with the app, and the stream's server must allow playback from other sites. `.mpd` (DASH) addresses play too, using [dash.js](https://github.com/Dash-Industry-Forum/dash.js); DRM-protected streams don't. `.m3u8` and `.mpd` links in the schedule or channel list play the same way. When an M3U entry names a user agent, referrer or origin (`#EXTVLCOPT`), the app sends it with the stream's requests. A public test stream: `https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8`
 
 ## Cast to a TV
 
@@ -89,7 +89,7 @@ This writes `installer\Output\FCubeTV-Setup-1.1.0.exe`. It isn't code-signed, so
 
 ## Privacy
 
-FCube TV has no accounts, analytics or telemetry of its own. It connects to the addresses you add and whatever they lead to, to jsDelivr for the player libraries, and to Cast devices on your network. The WebView2 browser it uses is Microsoft's and follows [Microsoft's own data settings](https://learn.microsoft.com/microsoft-edge/webview2/concepts/data-privacy).
+FCube TV has no accounts, analytics or telemetry of its own. It connects to the addresses you add and whatever they lead to, and to Cast devices on your network. The WebView2 browser it uses is Microsoft's and follows [Microsoft's own data settings](https://learn.microsoft.com/microsoft-edge/webview2/concepts/data-privacy).
 
 Settings, browser data and `cast.log` stay in `%APPDATA%\FCubeTV`. The log names your TV and the servers you cast from, so look through it before you share it.
 

@@ -61,3 +61,6 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+
+# Bundled libraries, kept byte for byte as published.
+Assets/Player/*.min.js -text linguist-vendored

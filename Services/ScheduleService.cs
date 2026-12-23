@@ -44,7 +44,8 @@ public static partial class ScheduleService
     public static async Task<IReadOnlyList<StreamSource>> LoadChannelsAsync(string url)
     {
         var (content, _) = await DownloadAsync(new Uri(url));
-        return ParseChannels(content);
+        // Lists can hold many thousands of channels, so the window isn't kept waiting for them.
+        return await Task.Run(() => ParseChannels(content));
     }
 
     /// <summary>An M3U playlist, or one "Name - https://…" line per channel. Unencrypted entries are marked.</summary>

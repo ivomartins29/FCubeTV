@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="Assets\Player\hls.html" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Player\*" CopyToOutputDirectory="PreserveNewest" />
     <Resource Include="Assets\icon.ico" />
     <Resource Include="Assets\icon.png" />
   </ItemGroup>

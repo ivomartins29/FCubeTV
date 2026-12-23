@@ -15,9 +15,6 @@ public sealed record ChannelCountry(string Name, string Label);
 
 public sealed class ChannelsViewModel : ObservableObject
 {
-    // The tiles aren't virtualised, so a list of thousands is shown a part at a time.
-    private const int MaxShown = 300;
-
     private IReadOnlyList<ChannelCountry> _countries = Array.Empty<ChannelCountry>();
     private IReadOnlyList<StreamSource> _shown = Array.Empty<StreamSource>();
     private string _country = "";
@@ -97,10 +94,9 @@ public sealed class ChannelsViewModel : ObservableObject
         ListGroups(matching);
 
         var found = Country == "" ? matching : matching.Where(channel => channel.Group == Country).ToList();
-        Shown = found.Take(MaxShown).ToList();
+        Shown = found;
         Summary = Channels.Count == 0 ? null
             : found.Count == 0 ? "No channels match."
-            : found.Count > MaxShown ? $"Showing {MaxShown} of {found.Count}. Search or pick a group to see the rest."
             : $"{found.Count} channels";
         if (_failedLists > 0 && Summary != null)
             Summary += _failedLists == 1 ? " · 1 list didn't load" : $" · {_failedLists} lists didn't load";
@@ -180,7 +176,7 @@ public sealed class ChannelsViewModel : ObservableObject
         try
         {
             var lists = await Task.WhenAll(addresses.Select(LoadListAsync));
-            var channels = Merge(lists.SelectMany(list => list.Channels));
+            var channels = await Task.Run(() => Merge(lists.SelectMany(list => list.Channels)));
             _failedLists = lists.Count(list => list.Error != null);
 
             // A list that is already on screen is more useful than an error.

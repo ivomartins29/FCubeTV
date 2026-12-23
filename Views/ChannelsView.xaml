@@ -35,7 +35,7 @@
                 <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" Foreground="{StaticResource Muted}"
                            VerticalAlignment="Center" Margin="14,0,0,0"/>
                 <Grid MaxWidth="460" HorizontalAlignment="Stretch">
-                    <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Padding="8,7"
+                    <TextBox x:Name="SearchBox" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=200}" Padding="8,7"
                              Background="{StaticResource Surface}" Foreground="{StaticResource Text}"
                              BorderBrush="{StaticResource Line}" CaretBrush="{StaticResource Text}"
                              AutomationProperties.Name="Search channels"/>
@@ -45,7 +45,7 @@
                             <Style TargetType="TextBlock">
                                 <Setter Property="Visibility" Value="Collapsed"/>
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Search}" Value="">
+                                    <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
                                         <Setter Property="Visibility" Value="Visible"/>
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -55,29 +55,47 @@
                 </Grid>
             </DockPanel>
 
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <ItemsControl ItemsSource="{Binding Shown}" Focusable="False">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel/>
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Button Width="280" Margin="0,0,10,10" Padding="18,16" HorizontalContentAlignment="Left"
-                                    Command="{Binding DataContext.WatchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    CommandParameter="{Binding}" AutomationProperties.Name="{Binding Label}">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE768;" FontSize="12"
-                                               Foreground="{StaticResource Accent}"/>
-                                    <TextBlock Text="{Binding Label}" Margin="12,0,0,0" MaxWidth="210"
-                                               TextTrimming="CharacterEllipsis"/>
-                                </StackPanel>
-                            </Button>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
+            <!-- Rows of tiles, put together in the code-behind. Only the rows in view are drawn, however long the list. -->
+            <ItemsControl x:Name="Rows" Focusable="False" SizeChanged="Rows_SizeChanged"
+                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                          VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.CacheLength="2" VirtualizingPanel.CacheLengthUnit="Item">
+                <ItemsControl.Template>
+                    <ControlTemplate TargetType="ItemsControl">
+                        <ScrollViewer x:Name="Scroller" CanContentScroll="True" VerticalScrollBarVisibility="Auto" Focusable="False">
+                            <ItemsPresenter/>
+                        </ScrollViewer>
+                    </ControlTemplate>
+                </ItemsControl.Template>
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <VirtualizingStackPanel/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ItemsControl ItemsSource="{Binding}" Focusable="False">
+                            <ItemsControl.Template>
+                                <ControlTemplate TargetType="ItemsControl">
+                                    <StackPanel Orientation="Horizontal" IsItemsHost="True"/>
+                                </ControlTemplate>
+                            </ItemsControl.Template>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Width="280" Margin="0,0,10,10" Padding="18,16" HorizontalContentAlignment="Left"
+                                            Click="Tile_Click" Visibility="{Binding Visibility}" AutomationProperties.Name="{Binding Channel.Label}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE768;" FontSize="12"
+                                                       Foreground="{StaticResource Accent}"/>
+                                            <TextBlock Text="{Binding Channel.Label}" Margin="12,0,0,0" MaxWidth="210"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
             </DockPanel>
 
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
