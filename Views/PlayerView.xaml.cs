@@ -121,7 +121,7 @@ public partial class PlayerView : UserControl
         if (_environment is { IsFaulted: false })
             return _environment;
 
-        var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GameTime");
+        var userData = AppFolder.Path;
         // Without this the browser refuses to play sound until the page is clicked.
         var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
         return _environment = CoreWebView2Environment.CreateAsync(null, userData, options);
@@ -349,7 +349,7 @@ public partial class PlayerView : UserControl
             CastResult.NotAStream => "This source is a web page, so it can't be sent to the TV. Use Cast › Mirror this screen instead.",
             CastResult.Unreachable => $"{tv.Name} didn't answer. Check that it is on and on the same network.",
             CastResult.Untrusted => $"{tv.Name} couldn't prove it is a genuine Cast device, so nothing was sent to it.",
-            _ => $"{tv.Name} couldn't play this stream. If Windows asked about the firewall, allow GameTime and try again."
+            _ => $"{tv.Name} couldn't play this stream. If Windows asked about the firewall, allow FCube TV and try again."
         });
 
         // Whatever was playing here carries on, unless it had already moved to the TV.
@@ -456,7 +456,7 @@ public partial class PlayerView : UserControl
             CastResult.CaptureFailed => "FFmpeg couldn't capture the player. Details are in cast.log.",
             CastResult.Unreachable => $"{tv.Name} didn't answer. Check that it is on and on the same network.",
             CastResult.Untrusted => $"{tv.Name} couldn't prove it is a genuine Cast device, so nothing was sent to it.",
-            _ => $"{tv.Name} couldn't play the video. If Windows asked about the firewall, allow GameTime and try again."
+            _ => $"{tv.Name} couldn't play the video. If Windows asked about the firewall, allow FCube TV and try again."
         });
     }
 

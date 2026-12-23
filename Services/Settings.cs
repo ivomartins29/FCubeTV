@@ -8,7 +8,7 @@ namespace WPFWebApp.Services;
 
 public static class Settings
 {
-    private static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GameTime");
+    private static readonly string Folder = AppFolder.Path;
     private static readonly string SourceFile = Path.Combine(Folder, "source.txt");
     private static readonly string ChannelsFile = Path.Combine(Folder, "channels.txt");
     private static readonly string StreamFile = Path.Combine(Folder, "stream.txt");

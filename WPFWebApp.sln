@@ -3,7 +3,7 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.4.33122.133
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "GameTime", "GameTime.csproj", "{507605A7-BFC8-4CE3-8759-BA5ED3D639B0}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "FCubeTV", "FCubeTV.csproj", "{507605A7-BFC8-4CE3-8759-BA5ED3D639B0}"
 EndProject
 Project("{54435603-DBB4-11D2-8724-00A0C9A8B90C}") = "Setup", "..\SetupApp\SetupApp.vdproj", "{3D41210B-D6F9-4F8D-A6D6-71562467F3E9}"
 EndProject

@@ -25,7 +25,7 @@ public sealed class WindowCapture : IDisposable
     private readonly CancellationTokenSource _stop = new();
     private Process? _encoder;
 
-    public string Folder { get; } = Path.Combine(Path.GetTempPath(), "GameTime-cast-" + Guid.NewGuid().ToString("N"));
+    public string Folder { get; } = Path.Combine(Path.GetTempPath(), "FCubeTV-cast-" + Guid.NewGuid().ToString("N"));
 
     /// <summary>Raised if the capture ends by itself, for instance because the window closed.</summary>
     public event Action? Ended;

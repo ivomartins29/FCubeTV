@@ -3,14 +3,13 @@ using System.IO;
 
 namespace WPFWebApp.Services;
 
-/// <summary>What happened during the last cast, in %APPDATA%\GameTime\cast.log, for finding out why one failed.</summary>
+/// <summary>What happened during the last cast, in %APPDATA%\FCubeTV\cast.log, for finding out why one failed.</summary>
 public static class CastLog
 {
     private const int MaxLines = 400;
 
     private static readonly object Gate = new();
-    private static readonly string File_ = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GameTime", "cast.log");
+    private static readonly string File_ = AppFolder.File("cast.log");
     private static int _lines;
 
     public static void Start(string line)
