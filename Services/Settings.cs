@@ -33,6 +33,20 @@ public static class Settings
         set => Write(StreamFile, value);
     }
 
+    /// <summary>How large channels are shown, from 0. The view decides what each size looks like.</summary>
+    public static int? ChannelSize
+    {
+        get => int.TryParse(ReadOption("channel-size.txt"), out var size) ? size : null;
+        set => WriteOption("channel-size.txt", value?.ToString() ?? "");
+    }
+
+    /// <summary>Whether the sidebar shows only its icons.</summary>
+    public static bool IsSidebarCollapsed
+    {
+        get => ReadOption("sidebar.txt") == "collapsed";
+        set => WriteOption("sidebar.txt", value ? "collapsed" : "open");
+    }
+
     /// <summary>Whether channels show the logos their lists name. On unless it was switched off.</summary>
     public static bool ShowLogos
     {
@@ -56,6 +70,33 @@ public static class Settings
         Streams.Where(entry => entry.Enabled)
             .Select((entry, index) => new StreamSource(entry.Name.Length > 0 ? entry.Name : $"Stream {index + 1}", entry.Url))
             .ToList();
+
+    // How things look isn't worth an error message, so these fall back to the default.
+    private static string ReadOption(string name)
+    {
+        try
+        {
+            var file = AppFolder.File(name);
+            return File.Exists(file) ? File.ReadAllText(file).Trim() : "";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return "";
+        }
+    }
+
+    private static void WriteOption(string name, string value)
+    {
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(AppFolder.File(name), value);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // It lasts until the app is closed.
+        }
+    }
 
     public static string[] Lines(string text) =>
         text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

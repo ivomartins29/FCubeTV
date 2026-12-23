@@ -4,10 +4,10 @@
 
 A Windows player for your own HLS and DASH streams, channel lists and programme schedules, which can also send them to a TV.
 
-- **Schedule**: lists the programmes in a schedule you add, by day and category, and opens each one in the built-in player.
 - **24/7 Channels**: shows channels from your own lists or M3U playlists, with search and groups.
 - **Play link**: plays saved HLS and DASH stream addresses.
 - **Cast**: sends a stream, or a live video of the player, to a TV with Chromecast built-in.
+- **Schedule** (optional module): lists the programmes in a schedule you add, by day and category, and opens each one in the built-in player.
 
 It comes without any schedule, channels or streams: you add your own on the **Source** screen, and should only add content you have the right to watch. FCube TV was called GameTime before.
 
@@ -18,7 +18,11 @@ It comes without any schedule, channels or streams: you add your own on the **So
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (already installed on most up-to-date Windows machines)
 - Internet access: the schedule is downloaded each time you open or refresh the **Schedule** screen
 
-## Schedule source
+## Schedule module
+
+The **Schedule** screen is an optional part of the installation. Choose **Channels, streams and schedule** in the installer to add it; run the installer again to add or remove it later. Your saved schedule address is kept either way. An update keeps your choice, and one from a version before the screen was optional keeps it if a schedule address is saved.
+
+It is a file of its own, `FCubeTV.Schedule.dll`, which the app loads when it is in the same folder. Without it, nothing about schedules appears in the app.
 
 The app ships without a schedule address. Set one on the **Source** screen in the sidebar. It must be an `https://` address, either of a text file in the format below or of a web page that loads such a file, and it is saved in `%APPDATA%\FCubeTV\source.txt`. Streams in it with `http://` addresses are marked **http**: they are unencrypted. You are responsible for the source you use.
 
@@ -30,7 +34,7 @@ The **Source** screen also takes optional `https://` `.m3u8` or `.mpd` stream ad
 
 Search finds channels by name or group. The list of groups narrows to those with a match. When an M3U list sets `group-title`, every group is listed beside the channels; picking one also limits the list in the player to it.
 
-Channels show the logo their M3U list names (`tvg-logo`, `https://` only), or a play icon if there is none or Windows can't read it. **Show channel logos** on the **Source** screen turns them off.
+Channels show the logo their M3U list names (`tvg-logo`, `https://` only), or a play icon if there is none or Windows can't read it. **Show channel logos** on the **Source** screen turns them off. The two buttons beside **Refresh** make the channels smaller or larger.
 
 While a channel is playing, the list beside the player switches to another one; the **Channels** button shows or hides it.
 
@@ -92,17 +96,19 @@ Failed downloads and streams are retried automatically, and a stream that stays 
 Run these from the repository folder:
 
 ```powershell
-dotnet restore FCubeTV.csproj
+dotnet build WPFWebApp.sln
 ```
 
 ```powershell
-dotnet run --project FCubeTV.csproj
+dotnet run --no-build --project FCubeTV.csproj
 ```
+
+Building the solution also builds the Schedule module in `Modules\Schedule`. To try the app without it, delete `FCubeTV.Schedule.dll` from the output folder.
 
 To build a release version without running it:
 
 ```powershell
-dotnet build FCubeTV.csproj -c Release
+dotnet build WPFWebApp.sln -c Release
 ```
 
 The executable is written to `bin\Release\net10.0-windows\`.
@@ -121,7 +127,7 @@ This writes `installer\Output\FCubeTV-Setup-1.1.0.exe`. It isn't code-signed, so
 
 FCube TV has no accounts, analytics or telemetry of its own. It connects to the addresses you add and whatever they lead to, including the sites that host the channel logos in your lists, and to Cast devices on your network. The WebView2 browser it uses is Microsoft's and follows [Microsoft's own data settings](https://learn.microsoft.com/microsoft-edge/webview2/concepts/data-privacy).
 
-Settings, browser data, small copies of channel logos (up to 40 MB) and `cast.log` stay in `%APPDATA%\FCubeTV`. The log names your TV and the servers you cast from, so look through it before you share it.
+Settings, browser data, small copies of channel logos (up to 60 MB) and `cast.log` stay in `%APPDATA%\FCubeTV`. The log names your TV and the servers you cast from, so look through it before you share it.
 
 ## Content
 

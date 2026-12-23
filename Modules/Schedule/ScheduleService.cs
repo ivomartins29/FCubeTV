@@ -3,117 +3,33 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Net;
-using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using WPFWebApp.Models;
+using WPFWebApp.Services;
 
-namespace WPFWebApp.Services;
+namespace WPFWebApp.ScheduleModule;
 
 public static partial class ScheduleService
 {
     private const string DefaultCategory = "Other";
 
-    private static readonly TimeSpan[] RetryDelays = { TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(3) };
     private static readonly TimeSpan CacheLifetime = TimeSpan.FromHours(24);
     private static readonly HashSet<string> Weekdays = new(Enum.GetNames<DayOfWeek>(), StringComparer.OrdinalIgnoreCase);
 
-    private static readonly HttpClient Client = new(new SocketsHttpHandler
-    {
-        AutomaticDecompression = DecompressionMethods.All,
-        ConnectTimeout = TimeSpan.FromSeconds(5),
-        // Picks up DNS changes while the app stays open.
-        PooledConnectionLifetime = TimeSpan.FromMinutes(5)
-    })
-    { Timeout = TimeSpan.FromSeconds(10) };
 
     public static async Task<Schedule> LoadAsync(string url)
     {
-        var (content, address) = await DownloadAsync(new Uri(url));
+        var (content, address) = await Downloader.GetAsync(new Uri(url));
 
         // A web page rather than the schedule itself: follow the text file it loads.
         if (content.TrimStart().StartsWith('<'))
-            (content, _) = await DownloadAsync(FindScheduleFile(content, address));
+            (content, _) = await Downloader.GetAsync(FindScheduleFile(content, address));
 
         var schedule = Parse(content);
         SaveCache(url, content);
         return schedule;
     }
-
-    public static async Task<IReadOnlyList<StreamSource>> LoadChannelsAsync(string url)
-    {
-        var (content, _) = await DownloadAsync(new Uri(url));
-        // Lists can hold many thousands of channels, so the window isn't kept waiting for them.
-        return await Task.Run(() => ParseChannels(content));
-    }
-
-    /// <summary>An M3U playlist, or one "Name - https://…" line per channel. Unencrypted entries are marked.</summary>
-    public static IReadOnlyList<StreamSource> ParseChannels(string content)
-    {
-        // "#EXT-X-" tags belong to a single HLS stream, whose entries are not channels.
-        if (content.Contains("#EXT-X-", StringComparison.Ordinal))
-            throw new FormatException("This is a single stream, not a channel list.");
-
-        var channels = new List<StreamSource>();
-        string? title = null;
-        string? group = null;
-        string? logo = null;
-        var headers = new Dictionary<string, string>();
-
-        using var reader = new StringReader(content);
-        while (reader.ReadLine() is { } raw)
-        {
-            var line = raw.Trim();
-
-            if (line.StartsWith("#EXTINF:", StringComparison.OrdinalIgnoreCase))
-            {
-                title = TitleRegex().Match(line).Groups["title"].Value.Trim();
-                group = GroupRegex().Match(line) is { Success: true } found ? found.Groups["group"].Value.Trim() : null;
-                logo = LogoRegex().Match(line) is { Success: true } picture ? picture.Groups["logo"].Value : null;
-                headers = new Dictionary<string, string>();
-            }
-            else if (OptionRegex().Match(line) is { Success: true } option)
-            {
-                var name = option.Groups["name"].Value.ToLowerInvariant() switch
-                {
-                    "user-agent" => "User-Agent",
-                    "origin" => "Origin",
-                    _ => "Referer"
-                };
-                headers[name] = option.Groups["value"].Value.Trim();
-            }
-            else if ((line.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || HlsLink.IsPlain(line))
-                     && Uri.TryCreate(line, UriKind.Absolute, out var address))
-            {
-                // An M3U entry: the address follows its #EXTINF line.
-                channels.Add(new StreamSource(Named(string.IsNullOrEmpty(title) ? address.Host : title, line), line,
-                    headers.Count > 0 ? headers : null, string.IsNullOrEmpty(group) ? null : group, logo));
-                title = null;
-                group = null;
-                logo = null;
-                headers = new Dictionary<string, string>();
-            }
-            else if (ChannelRegex().Match(line) is { Success: true } channel)
-            {
-                var url = channel.Groups["url"].Value;
-                channels.Add(new StreamSource(Named(channel.Groups["name"].Value, url), url));
-            }
-            else if (line.Length > 0 && !line.StartsWith('#'))
-            {
-                title = null; // an entry that was skipped, such as an rtmp one
-                group = null;
-                logo = null;
-                headers = new Dictionary<string, string>();
-            }
-        }
-
-        return channels.Count > 0
-            ? channels
-            : throw new FormatException("No channels were found in the list.");
-    }
-
-    private static string Named(string name, string url) => HlsLink.IsPlain(url) ? $"{name} · http" : name;
 
     /// <summary>The last schedule downloaded from this address, if it is still recent.</summary>
     public static Schedule? LoadCached(string url, string cacheFile)
@@ -145,41 +61,6 @@ public static partial class ScheduleService
         {
             // The cache only speeds up the next start.
         }
-    }
-
-    private static async Task<(string Content, Uri Address)> DownloadAsync(Uri url)
-    {
-        for (var attempt = 0; ; attempt++)
-        {
-            try
-            {
-                return await DownloadOnceAsync(url);
-            }
-            catch (Exception exception) when (attempt < RetryDelays.Length && IsTransient(exception))
-            {
-                await Task.Delay(RetryDelays[attempt]);
-            }
-        }
-    }
-
-    // No answer, a timeout or a server-side error may pass; a 404 or a refusal won't.
-    private static bool IsTransient(Exception exception) => exception switch
-    {
-        TaskCanceledException or IOException => true,
-        HttpRequestException { StatusCode: null } => true,
-        HttpRequestException { StatusCode: { } status } =>
-            (int)status >= 500 || status is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests,
-        _ => false
-    };
-
-    private static async Task<(string Content, Uri Address)> DownloadOnceAsync(Uri url)
-    {
-        using var response = await Client.GetAsync(url);
-        response.EnsureSuccessStatusCode();
-
-        // The address after redirects, which relative links are resolved against.
-        var address = response.RequestMessage?.RequestUri ?? url;
-        return (await response.Content.ReadAsStringAsync(), address);
     }
 
     private static Uri FindScheduleFile(string page, Uri address)
@@ -255,7 +136,7 @@ public static partial class ScheduleService
                 var sources = group
                     .Select(e => e.Url)
                     .Distinct()
-                    .Select(url => new StreamSource(Named(Label(url, languages), url), url))
+                    .Select(url => new StreamSource(HlsLink.Marked(Label(url, languages), url), url))
                     .ToList();
 
                 return new Programme(group.Key.Time, title, category, sources);
@@ -289,21 +170,6 @@ public static partial class ScheduleService
 
     [GeneratedRegex(@"[""'](?<file>[^""'<>\s]+\.txt(\?[^""'<>\s]*)?)[""']")]
     private static partial Regex TextFileRegex();
-
-    [GeneratedRegex(@"^(?<name>.+?)\s+-\s+(?<url>https?://\S+)$")]
-    private static partial Regex ChannelRegex();
-
-    [GeneratedRegex("^#EXTINF:(?:\"[^\"]*\"|[^\",])*,(?<title>.*)$", RegexOptions.IgnoreCase)]
-    private static partial Regex TitleRegex();
-
-    [GeneratedRegex("group-title=\"(?<group>[^\"]*)\"", RegexOptions.IgnoreCase)]
-    private static partial Regex GroupRegex();
-
-    [GeneratedRegex("tvg-logo=\"(?<logo>https://[^\"\\s]+)\"", RegexOptions.IgnoreCase)]
-    private static partial Regex LogoRegex();
-
-    [GeneratedRegex("^#EXTVLCOPT:http-(?<name>user-agent|referr?er|origin)=(?<value>.+)$", RegexOptions.IgnoreCase)]
-    private static partial Regex OptionRegex();
 
     [GeneratedRegex(@"LAST UPDATE:([^|]*)\|")]
     private static partial Regex UpdateRegex();

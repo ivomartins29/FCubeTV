@@ -12,6 +12,9 @@ public static class HlsLink
     // Stands in for an http:// server, so the https player page may ask for it. The app answers these.
     private const string PlainSuffix = ".http.gametime";
 
+    /// <summary>The name to show for a stream, which says so when it is unencrypted.</summary>
+    public static string Marked(string name, string url) => IsPlain(url) ? $"{name} · http" : name;
+
     public static bool Matches(string url) => KindOf(url) != StreamKind.Page;
 
     public static StreamKind KindOf(string url)

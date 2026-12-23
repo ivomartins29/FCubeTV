@@ -69,15 +69,17 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="32,24,32,24" MaxWidth="640" HorizontalAlignment="Left">
             <TextBlock Style="{StaticResource Title}" Text="Source"/>
-            <TextBlock Style="{StaticResource Subtitle}" Text="Where FCube TV reads the schedule, channel list and stream from."/>
+            <TextBlock Style="{StaticResource Subtitle}" Text="The addresses FCube TV reads."/>
 
             <Border Margin="0,24,0,0" Padding="24" CornerRadius="12" Width="600" Background="{StaticResource Surface}"
                     BorderBrush="{StaticResource Line}" BorderThickness="1">
                 <StackPanel>
-                    <TextBlock Text="Schedule file or site address (https)" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                    <ContentControl Content="{Binding Schedule}" ContentTemplate="{StaticResource Entry}" Focusable="False"/>
+                    <StackPanel Margin="0,0,0,8" Visibility="{Binding HasSchedule, Converter={StaticResource Visible}}">
+                        <TextBlock Text="Schedule file or site address (https, optional)" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                        <ContentControl Content="{Binding Schedule}" ContentTemplate="{StaticResource Entry}" Focusable="False"/>
+                    </StackPanel>
 
-                    <TextBlock Text="24/7 channel list addresses (https, optional)" FontWeight="SemiBold" Margin="0,8,0,10"/>
+                    <TextBlock Text="24/7 channel list addresses (https, optional)" FontWeight="SemiBold" Margin="0,0,0,10"/>
                     <ItemsControl ItemsSource="{Binding ChannelLists}" ItemTemplate="{StaticResource Entry}" Focusable="False"/>
                     <Button Content="Add list" HorizontalAlignment="Left" Command="{Binding AddListCommand}"/>
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">

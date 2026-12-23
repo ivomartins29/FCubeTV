@@ -9,6 +9,10 @@
     <AssemblyTitle>FCube TV</AssemblyTitle>
     <Product>FCube TV</Product>
     <Version>1.1.0</Version>
+    <!-- The app is in English, so .NET's own messages needn't come in other languages. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Projects of their own. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Modules\**</DefaultItemExcludes>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
   </PropertyGroup>
 

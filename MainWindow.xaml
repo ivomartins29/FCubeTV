@@ -12,6 +12,21 @@
         <DataTemplate DataType="{x:Type vm:PlayerViewModel}">
             <views:PlayerView/>
         </DataTemplate>
+        <Style x:Key="SidebarButton" TargetType="ToggleButton" BasedOn="{StaticResource NavButton}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSidebarCollapsed}" Value="True">
+                    <Setter Property="ToolTip" Value="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource Self}}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- Collapsed, the sidebar keeps only its icons. -->
+        <Style x:Key="SidebarText" TargetType="TextBlock">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSidebarCollapsed}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </Window.Resources>
     <Window.InputBindings>
         <KeyBinding Key="F5" Command="{Binding Schedule.RefreshCommand}"/>
@@ -23,48 +38,86 @@
             <ColumnDefinition/>
         </Grid.ColumnDefinitions>
 
-        <Border x:Name="Sidebar" Width="220" Background="{StaticResource Sidebar}"
+        <Border x:Name="Sidebar" Background="{StaticResource Sidebar}"
                 BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Width" Value="220"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsSidebarCollapsed}" Value="True">
+                            <Setter Property="Width" Value="75"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <DockPanel Margin="14,22">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,0,0,28">
                     <Image Source="Assets/icon.png" Width="36" Height="36" RenderOptions.BitmapScalingMode="HighQuality"/>
-                    <TextBlock Text="FCube TV" FontSize="20" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    <TextBlock Style="{StaticResource SidebarText}" Text="FCube TV" FontSize="20" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
 
+                <views:NavButton DockPanel.Dock="Bottom" Command="{Binding ToggleSidebarCommand}" Margin="0">
+                    <views:NavButton.Style>
+                        <Style TargetType="ToggleButton" BasedOn="{StaticResource SidebarButton}">
+                            <Setter Property="AutomationProperties.Name" Value="Collapse sidebar"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsSidebarCollapsed}" Value="True">
+                                    <Setter Property="AutomationProperties.Name" Value="Expand sidebar"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </views:NavButton.Style>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock>
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+                                    <Setter Property="Text" Value="&#xE76B;"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSidebarCollapsed}" Value="True">
+                                            <Setter Property="Text" Value="&#xE76C;"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBlock Style="{StaticResource SidebarText}" Text="Collapse" Margin="12,0,0,0"/>
+                    </StackPanel>
+                </views:NavButton>
+
                 <StackPanel>
-                    <views:NavButton Style="{StaticResource NavButton}" IsChecked="{Binding IsSchedule, Mode=OneWay}"
+                    <views:NavButton Style="{StaticResource SidebarButton}" IsChecked="{Binding IsSchedule, Mode=OneWay}"
                                      Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:Section.Schedule}"
                                      AutomationProperties.Name="Schedule"
                                      Visibility="{Binding HasSchedule, Converter={StaticResource Visible}}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE787;"/>
-                            <TextBlock Text="Schedule" Margin="12,0,0,0"/>
+                            <TextBlock Style="{StaticResource SidebarText}" Text="Schedule" Margin="12,0,0,0"/>
                         </StackPanel>
                     </views:NavButton>
-                    <views:NavButton Style="{StaticResource NavButton}" IsChecked="{Binding IsChannels, Mode=OneWay}"
+                    <views:NavButton Style="{StaticResource SidebarButton}" IsChecked="{Binding IsChannels, Mode=OneWay}"
                                      Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:Section.Channels}"
                                      AutomationProperties.Name="24/7 Channels"
                                      Visibility="{Binding HasChannels, Converter={StaticResource Visible}}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;"/>
-                            <TextBlock Text="24/7 Channels" Margin="12,0,0,0"/>
+                            <TextBlock Style="{StaticResource SidebarText}" Text="24/7 Channels" Margin="12,0,0,0"/>
                         </StackPanel>
                     </views:NavButton>
-                    <views:NavButton Style="{StaticResource NavButton}" IsChecked="{Binding IsLink, Mode=OneWay}"
+                    <views:NavButton Style="{StaticResource SidebarButton}" IsChecked="{Binding IsLink, Mode=OneWay}"
                                      Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:Section.Link}"
                                      AutomationProperties.Name="Play link"
                                      Visibility="{Binding HasLink, Converter={StaticResource Visible}}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE768;"/>
-                            <TextBlock Text="Play link" Margin="12,0,0,0"/>
+                            <TextBlock Style="{StaticResource SidebarText}" Text="Play link" Margin="12,0,0,0"/>
                         </StackPanel>
                     </views:NavButton>
-                    <views:NavButton Style="{StaticResource NavButton}" IsChecked="{Binding IsSource, Mode=OneWay}"
+                    <views:NavButton Style="{StaticResource SidebarButton}" IsChecked="{Binding IsSource, Mode=OneWay}"
                                      Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:Section.Source}"
                                      AutomationProperties.Name="Source">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE71B;"/>
-                            <TextBlock Text="Source" Margin="12,0,0,0"/>
+                            <TextBlock Style="{StaticResource SidebarText}" Text="Source" Margin="12,0,0,0"/>
                         </StackPanel>
                     </views:NavButton>
                 </StackPanel>
@@ -72,8 +125,8 @@
         </Border>
 
         <Grid Grid.Column="1">
-            <views:ScheduleView DataContext="{Binding Schedule}"
-                             Visibility="{Binding DataContext.ShowGamesPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}"/>
+            <ContentControl Content="{Binding Schedule.View}" Focusable="False"
+                            Visibility="{Binding ShowSchedulePage, Converter={StaticResource Visible}}"/>
             <views:ChannelsView DataContext="{Binding Channels}"
                                 Visibility="{Binding DataContext.ShowChannelsPage, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Visible}}"/>
             <views:LinkView DataContext="{Binding Link}"

@@ -16,8 +16,9 @@ public sealed class SourceViewModel : ObservableObject
     private string? _error;
     private bool _showLogos;
 
-    public SourceViewModel(Action saved)
+    public SourceViewModel(bool hasSchedule, Action saved)
     {
+        HasSchedule = hasSchedule;
         AddListCommand = new RelayCommand(() => ChannelLists.Add(new SourceEntry()));
         AddStreamCommand = new RelayCommand(() => Streams.Add(new SourceEntry()));
         RemoveCommand = new RelayCommand(parameter =>
@@ -28,7 +29,10 @@ public sealed class SourceViewModel : ObservableObject
 
         SaveCommand = new RelayCommand(async () =>
         {
-            var all = ChannelLists.Prepend(Schedule).Concat(Streams).ToList();
+            // Without the Schedule module its address isn't on the screen. It is kept as it was.
+            var all = ChannelLists.Concat(Streams).ToList();
+            if (HasSchedule)
+                all.Insert(0, Schedule);
             var entered = all.Where(entry => !string.IsNullOrWhiteSpace(entry.Url)).ToList();
 
             // Any address can be left empty, but not all of them, and a name needs one.
@@ -80,7 +84,7 @@ public sealed class SourceViewModel : ObservableObject
 
         try
         {
-            return (await ScheduleService.LoadChannelsAsync(url)).Count > 0;
+            return (await ChannelListService.LoadChannelsAsync(url)).Count > 0;
         }
         catch (Exception)
         {
@@ -92,6 +96,8 @@ public sealed class SourceViewModel : ObservableObject
     public ICommand AddListCommand { get; }
     public ICommand AddStreamCommand { get; }
     public ICommand RemoveCommand { get; }
+
+    public bool HasSchedule { get; }
 
     public SourceEntry Schedule { get => _schedule; private set => Set(ref _schedule, value); }
 

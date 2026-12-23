@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The optional Schedule screen. The app loads it when FCubeTV.Schedule.dll is in its folder. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <Platforms>AnyCPU;x86</Platforms>
+    <RootNamespace>WPFWebApp.ScheduleModule</RootNamespace>
+    <Product>FCube TV</Product>
+    <Version>1.1.0</Version>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <!-- Beside the app, so that a build of the solution can be run as it is. -->
+    <OutputPath Condition="'$(Platform)' != 'x86'">..\..\bin\$(Configuration)\</OutputPath>
+    <OutputPath Condition="'$(Platform)' == 'x86'">..\..\bin\x86\$(Configuration)\</OutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\FCubeTV.csproj" Private="false" />
+  </ItemGroup>
+
+</Project>

@@ -8,7 +8,7 @@ Don't post links to streams, channel lists or schedules, except public test stre
 
 ## Pull requests
 
-1. Build with `dotnet build FCubeTV.csproj -c Release`. It should give no warnings.
+1. Build with `dotnet build WPFWebApp.sln -c Release`. It should give no warnings.
 2. Try the change in the app; there are no automated tests yet.
 3. Keep each pull request to one change, and update the README if the app behaves differently.
 

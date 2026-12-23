@@ -24,7 +24,8 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             _ = PreparePlayerAsync();
-            await _viewModel.Schedule.LoadAsync();
+            if (_viewModel.Schedule != null)
+                await _viewModel.Schedule.LoadAsync();
         };
     }
 

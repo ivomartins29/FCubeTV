@@ -363,4 +363,5 @@ MigrationBackup/
 FodyWeavers.xsd
 # Installer build output
 installer/publish/
+installer/publish-schedule/
 installer/Output/

@@ -1,7 +1,7 @@
-<UserControl x:Class="WPFWebApp.Views.ScheduleView"
+<UserControl x:Class="WPFWebApp.ScheduleModule.ScheduleView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="clr-namespace:WPFWebApp.ViewModels">
+             xmlns:vm="clr-namespace:WPFWebApp.ViewModels;assembly=FCubeTV">
     <UserControl.InputBindings>
         <KeyBinding Key="F" Modifiers="Control" Command="ApplicationCommands.Find"/>
     </UserControl.InputBindings>

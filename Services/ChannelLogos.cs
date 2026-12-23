@@ -20,12 +20,12 @@ namespace WPFWebApp.Services;
 /// </summary>
 public static class ChannelLogos
 {
-    private const int Size = 96;
+    private const int Size = 160;
     private const int LargestSide = 8000;
     private const int LargestFile = 3 * 1024 * 1024;
-    private const int KeptInMemory = 600;
+    private const int KeptInMemory = 400;
     private const int Attempts = 4;
-    private const long KeptOnDisk = 40 * 1024 * 1024;
+    private const long KeptOnDisk = 60 * 1024 * 1024;
 
     // Long enough that channels scrolled past aren't downloaded.
     private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(150);
@@ -99,7 +99,7 @@ public static class ChannelLogos
 
     private static async Task<BitmapSource?> ReadOrDownloadAsync(string address)
     {
-        var file = Path.Combine(Folder, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(address)))[..32] + ".png");
+        var file = Path.Combine(Folder, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{Size} {address}")))[..32] + ".png");
         try
         {
             if (File.Exists(file) && DateTime.UtcNow - File.GetLastWriteTimeUtc(file) < Lifetime)
@@ -234,8 +234,9 @@ public static class ChannelLogos
 
         var isDark = opacity > 0 && brightness / opacity < 70;
         var isTransparent = opacity < 0.9 * 255 * width * height;
+        // Made anew either way, as pictures can carry a resolution that would show them tiny.
         if (!isDark || !isTransparent)
-            return logo;
+            return Picture(width, height, pixels);
 
         int newWidth = width + 2 * margin, newHeight = height + 2 * margin;
         var result = new byte[newWidth * newHeight * 4];
@@ -253,9 +254,14 @@ public static class ChannelLogos
         for (var i = 3; i < result.Length; i += 4)
             result[i] = 255;
 
-        var readable = BitmapSource.Create(newWidth, newHeight, 96, 96, PixelFormats.Bgra32, null, result, newWidth * 4);
-        readable.Freeze();
-        return readable;
+        return Picture(newWidth, newHeight, result);
+    }
+
+    private static BitmapSource Picture(int width, int height, byte[] pixels)
+    {
+        var picture = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, pixels, width * 4);
+        picture.Freeze();
+        return picture;
     }
 
     private static void Save(BitmapSource logo, string file)

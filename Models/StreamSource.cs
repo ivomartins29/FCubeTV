@@ -8,9 +8,3 @@ namespace WPFWebApp.Models;
 public sealed record StreamSource(
     string Label, string Url, IReadOnlyDictionary<string, string>? Headers = null, string? Group = null,
     string? Logo = null);
-
-public sealed record Programme(string Time, string Title, string Category, IReadOnlyList<StreamSource> Sources);
-
-public sealed record ScheduleDay(string Name, IReadOnlyList<Programme> Programmes);
-
-public sealed record Schedule(string LastUpdate, IReadOnlyList<ScheduleDay> Days);

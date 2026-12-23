@@ -6,23 +6,39 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using WPFWebApp.Models;
+using WPFWebApp.Services;
 using WPFWebApp.ViewModels;
 
 namespace WPFWebApp.Views;
 
 public partial class ChannelsView : UserControl
 {
-    // A tile with its margin, and the scroll bar beside the tiles.
-    private const double TileWidth = 290;
+    private sealed record TileSize(double Width, double Height, double LogoWidth, double LogoHeight, double LabelSize, bool IsCard);
+
+    // From many small tiles to a few large ones. The name goes beside the logo, or below it on a card.
+    private static readonly TileSize[] Sizes =
+    {
+        new(200, 40, 30, 22, 13, false),
+        new(280, 50, 40, 30, 14, false),
+        new(180, 124, 110, 60, 13, true),
+        new(240, 164, 150, 90, 14, true),
+        new(320, 214, 200, 130, 15, true)
+    };
+
+    private const int DefaultSize = 1;
+    private const double Gap = 10;
     private const double ScrollBarWidth = 10;
 
     private ObservableCollection<ChannelTile[]> _rows = new();
     private ChannelsViewModel? _viewModel;
+    private int _size = Math.Clamp(Settings.ChannelSize ?? DefaultSize, 0, Sizes.Length - 1);
     private int _columns = 1;
 
     public ChannelsView()
     {
         InitializeComponent();
+        ApplySize();
+        ShowSizeButtons();
         Rows.ItemsSource = _rows;
         DataContextChanged += (_, _) => Attach(DataContext as ChannelsViewModel);
     }
@@ -44,20 +60,71 @@ public partial class ChannelsView : UserControl
 
         ShowRows();
         // Another list starts at its top.
-        (Rows.Template.FindName("Scroller", Rows) as ScrollViewer)?.ScrollToTop();
+        Scroller?.ScrollToTop();
         if (_viewModel?.SelectedCountry is { } group)
             Groups.ScrollIntoView(group);
     }
 
-    private void Rows_SizeChanged(object sender, SizeChangedEventArgs e)
+    private ScrollViewer? Scroller => Rows.Template.FindName("Scroller", Rows) as ScrollViewer;
+
+    private void Smaller_Click(object sender, RoutedEventArgs e) => Resize(_size - 1);
+
+    private void Larger_Click(object sender, RoutedEventArgs e) => Resize(_size + 1);
+
+    private void Resize(int size)
     {
-        var columns = Math.Max(1, (int)((e.NewSize.Width - ScrollBarWidth) / TileWidth));
-        if (columns == _columns)
+        if (size < 0 || size >= Sizes.Length)
             return;
 
+        var first = FirstInView();
+        _size = size;
+        Settings.ChannelSize = size;
+        ApplySize();
+        ShowSizeButtons();
+        Rearrange(ColumnsIn(Rows.ActualWidth), first);
+    }
+
+    private void ShowSizeButtons()
+    {
+        Smaller.IsEnabled = _size > 0;
+        Larger.IsEnabled = _size < Sizes.Length - 1;
+    }
+
+    private void ApplySize()
+    {
+        const double sides = 26; // a tile's padding and border
+        const double labelGap = 12;
+
+        var size = Sizes[_size];
+        Resources["TileWidth"] = size.Width;
+        Resources["TileHeight"] = size.Height;
+        Resources["LogoWidth"] = size.LogoWidth;
+        Resources["LogoHeight"] = size.LogoHeight;
+        Resources["PlaySize"] = size.IsCard ? 24.0 : 12.0;
+        Resources["LabelSize"] = size.LabelSize;
+        Resources["LabelWidth"] = size.Width - sides - (size.IsCard ? 0 : size.LogoWidth + labelGap);
+        Resources["Tile"] = Resources[size.IsCard ? "CardTile" : "RowTile"];
+    }
+
+    private void Rows_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var columns = ColumnsIn(e.NewSize.Width);
+        if (columns != _columns)
+            Rearrange(columns, FirstInView());
+    }
+
+    private int ColumnsIn(double width) => Math.Max(1, (int)((width - ScrollBarWidth) / (Sizes[_size].Width + Gap)));
+
+    private int FirstInView() => (int)Math.Round((Scroller?.VerticalOffset ?? 0) / (Sizes[_size].Height + Gap)) * _columns;
+
+    // Starts the rows anew, with the channel that was at the top still there.
+    private void Rearrange(int columns, int first)
+    {
         _columns = columns;
         _rows = new ObservableCollection<ChannelTile[]>();
         ShowRows();
+        Rows.UpdateLayout();
+        Scroller?.ScrollToVerticalOffset(first / columns * (Sizes[_size].Height + Gap));
     }
 
     // Drawing a tile is the slow part, so the ones on screen are kept and given other channels.

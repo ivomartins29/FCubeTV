@@ -9,8 +9,9 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using WPFWebApp.Models;
 using WPFWebApp.Services;
+using WPFWebApp.ViewModels;
 
-namespace WPFWebApp.ViewModels;
+namespace WPFWebApp.ScheduleModule;
 
 public sealed class ScheduleViewModel : ObservableObject
 {

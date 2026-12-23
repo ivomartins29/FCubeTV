@@ -136,7 +136,7 @@ public sealed class ChannelsViewModel : ObservableObject
     {
         try
         {
-            return (await ScheduleService.LoadChannelsAsync(url), null);
+            return (await ChannelListService.LoadChannelsAsync(url), null);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or IOException)
         {
