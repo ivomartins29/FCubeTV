@@ -1,0 +1,38 @@
+<UserControl x:Class="WPFWebApp.Views.SourceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Margin="32,24,32,0" MaxWidth="640" HorizontalAlignment="Left">
+        <TextBlock Style="{StaticResource Title}" Text="Source"/>
+        <TextBlock Style="{StaticResource Subtitle}" Text="Where GameTime reads the games schedule and channel list from."/>
+
+        <Border Margin="0,24,0,0" Padding="24" CornerRadius="12" Width="600" Background="{StaticResource Surface}"
+                BorderBrush="{StaticResource Line}" BorderThickness="1">
+            <StackPanel>
+                <TextBlock Text="Schedule file or site address (https)" FontWeight="SemiBold"/>
+                <Border Margin="0,10" CornerRadius="8" Background="{StaticResource Bg}" BorderBrush="{StaticResource Line}"
+                        BorderThickness="1">
+                    <TextBox Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" Margin="10,9" Padding="0"
+                             Background="Transparent" BorderThickness="0" Foreground="{StaticResource Text}"
+                             CaretBrush="{StaticResource Accent}" AutomationProperties.Name="Schedule address">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding SaveCommand}"/>
+                        </TextBox.InputBindings>
+                    </TextBox>
+                </Border>
+                <TextBlock Text="24/7 channel list addresses (https, optional, one per line)" FontWeight="SemiBold" Margin="0,6,0,0"/>
+                <Border Margin="0,10" CornerRadius="8" Background="{StaticResource Bg}" BorderBrush="{StaticResource Line}"
+                        BorderThickness="1">
+                    <TextBox Text="{Binding ChannelsUrl, UpdateSourceTrigger=PropertyChanged}" Margin="10,9" Padding="0"
+                             Background="Transparent" BorderThickness="0" Foreground="{StaticResource Text}"
+                             CaretBrush="{StaticResource Accent}" AutomationProperties.Name="Channel list addresses"
+                             AcceptsReturn="True" MinLines="3" MaxLines="6" VerticalScrollBarVisibility="Auto"/>
+                </Border>
+                <TextBlock Text="{Binding Error}" Foreground="#FF7A7A" Margin="0,0,0,8"/>
+                <TextBlock Text="You are responsible for the source you enter and for having the right to access its content."
+                           Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,18"/>
+                <Button Style="{StaticResource PrimaryButton}" Content="Save" Width="110" HorizontalAlignment="Left"
+                        Command="{Binding SaveCommand}"/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

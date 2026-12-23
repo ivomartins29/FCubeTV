@@ -1,0 +1,95 @@
+<UserControl x:Class="WPFWebApp.Views.PlayerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Padding="20,14,20,6">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Shell.IsFullscreen}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <StackPanel>
+                <DockPanel Margin="0,0,0,8">
+                    <Button DockPanel.Dock="Left" Command="{Binding Shell.BackCommand}" AutomationProperties.Name="Back" ToolTip="Back">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE72B;"/>
+                    </Button>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
+                            Command="{Binding Shell.ToggleFullscreenCommand}" ToolTip="Press Esc to leave" AutomationProperties.Name="Fullscreen">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE740;" FontSize="14"/>
+                            <TextBlock Text="Fullscreen" Margin="8,0,0,0"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="ChannelsButton" DockPanel.Dock="Right" Click="Channels_Click" Margin="0,0,8,0" Visibility="Collapsed"
+                            AutomationProperties.Name="Channel list" ToolTip="Show or hide the channel list">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE8FD;" FontSize="14"/>
+                            <TextBlock Text="Channels" Margin="8,0,0,0"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="CastButton" DockPanel.Dock="Right" Click="Cast_Click" Margin="0,0,8,0"
+                            AutomationProperties.Name="Cast to TV" ToolTip="Cast to TV">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xEC15;"/>
+                    </Button>
+                    <Button x:Name="Website" DockPanel.Dock="Right" Click="Website_Click" Margin="0,0,8,0" Visibility="Collapsed"
+                            AutomationProperties.Name="Website" ToolTip="Open the channel's own website">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE774;" FontSize="14"/>
+                            <TextBlock Text="Website" Margin="8,0,0,0"/>
+                        </StackPanel>
+                    </Button>
+                    <Button DockPanel.Dock="Right" Click="Reload_Click" AutomationProperties.Name="Reload" ToolTip="Reload stream">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE72C;"/>
+                    </Button>
+                    <TextBlock Style="{StaticResource Title}" FontSize="22" Text="{Binding Title}"
+                               Margin="14,0" VerticalAlignment="Center"/>
+                </DockPanel>
+                <ListBox Style="{StaticResource ChipList}" ItemsSource="{Binding Sources}" SelectedItem="{Binding Selected}"
+                         DisplayMemberPath="Label" FontSize="12" AutomationProperties.Name="Stream"
+                         Visibility="{Binding HasAlternatives, Converter={StaticResource Visible}}"/>
+                <TextBlock x:Name="Notice" Visibility="Collapsed" TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Beside the video rather than over it, which WebView2 wouldn't allow. -->
+        <Border DockPanel.Dock="Right">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Shell.IsFullscreen}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <DockPanel x:Name="ChannelPanel" Width="240" Visibility="Collapsed">
+                <TextBox x:Name="ChannelSearch" DockPanel.Dock="Top" Margin="12,0,12,10" Padding="8,6"
+                         Background="{StaticResource Surface}" Foreground="{StaticResource Text}"
+                         BorderBrush="{StaticResource Line}" CaretBrush="{StaticResource Text}"
+                         TextChanged="ChannelSearch_TextChanged" AutomationProperties.Name="Search channels"
+                         ToolTip="Search channels"/>
+                <ListBox x:Name="ChannelList" Margin="12,0,4,0" Background="Transparent" BorderThickness="0"
+                         IsSynchronizedWithCurrentItem="False"
+                         ItemContainerStyle="{StaticResource ChipItem}" DisplayMemberPath="Label"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         SelectionChanged="ChannelList_SelectionChanged" AutomationProperties.Name="Channels"/>
+            </DockPanel>
+        </Border>
+
+        <!-- WebView2 draws above all WPF content, so it stays hidden while a message is showing. -->
+        <Grid Background="Black">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <ProgressBar x:Name="Busy" IsIndeterminate="True" Width="220" Height="4" BorderThickness="0"
+                             Background="{StaticResource Line}" Foreground="{StaticResource Accent}"/>
+                <TextBlock x:Name="Status" Text="Opening stream…" MaxWidth="420" TextWrapping="Wrap" TextAlignment="Center"
+                           Margin="0,14,0,0" Foreground="{StaticResource Muted}"/>
+            </StackPanel>
+            <wv2:WebView2 x:Name="Browser" Visibility="Hidden" DefaultBackgroundColor="Black"/>
+        </Grid>
+    </DockPanel>
+</UserControl>

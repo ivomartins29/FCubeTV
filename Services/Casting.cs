@@ -1,0 +1,197 @@
+using System;
+using System.IO;
+using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using WPFWebApp.Models;
+
+namespace WPFWebApp.Services;
+
+public enum CastResult { Playing, NotAStream, CannotPlay, Unreachable, CaptureFailed }
+
+/// <summary>What the app is playing on a TV. It carries on while the viewer moves around the app.</summary>
+public static class Casting
+{
+    private static readonly SemaphoreSlim Busy = new(1, 1);
+    private static CastSession? _session;
+    private static CastRelay? _relay;
+    private static WindowCapture? _capture;
+
+    /// <summary>True while the TV is being sent the app's window rather than a stream.</summary>
+    public static bool Mirroring => _capture != null;
+
+    /// <summary>The TV being played to, or null.</summary>
+    public static CastDevice? Device { get; private set; }
+
+    /// <summary>Raised, possibly off the UI thread, when the TV stops by itself.</summary>
+    public static event Action? Ended;
+
+    public static async Task<CastResult> PlayAsync(CastDevice device, StreamSource source, string title)
+    {
+        await Busy.WaitAsync();
+        try
+        {
+            var address = source.Url;
+            CastLog.Start($"cast to {device.Name}: {CastLog.Short(address)}, headers: {source.Headers != null}");
+            var kind = HlsLink.KindOf(address);
+            if (kind == StreamKind.Page)
+                (kind, address) = await StreamProxy.DetectAsync(address, source.Headers);
+            CastLog.Add($"kind: {kind}");
+            if (kind == StreamKind.Page)
+                return CastResult.NotAStream;
+
+            if (_session != null && (Mirroring || !device.Address.Equals(Device?.Address)))
+                await CloseAsync();
+
+            await ConnectAsync(device);
+            var type = kind == StreamKind.Dash ? "application/dash+xml" : "application/x-mpegURL";
+            // The TV is tried on its own first, even when headers are named: many servers don't insist on them.
+            // It can't fetch http:// streams that lack CORS, so those go straight through this PC.
+            var playing = !HlsLink.IsPlain(address) && await _session!.LoadAsync(address, type, title);
+
+            if (playing)
+            {
+                _relay?.Dispose();
+                _relay = null;
+            }
+            else if (_session != null)
+            {
+                _relay?.Dispose();
+                _relay = new CastRelay(device.LocalAddress, source.Headers);
+                CastLog.Add("trying through this PC");
+                var relayed = kind == StreamKind.Dash ? _relay.AddressInFolder(address) : _relay.AddressFor(address);
+                playing = await _session.LoadAsync(relayed, type, title);
+            }
+
+            if (playing)
+                return CastResult.Playing;
+
+            await CloseAsync();
+            return CastResult.CannotPlay;
+        }
+        catch (Exception exception) when (exception is IOException or SocketException or AuthenticationException
+                                              or TimeoutException or OperationCanceledException or JsonException
+                                              or ObjectDisposedException)
+        {
+            CastLog.Add($"failed: {exception.GetType().Name}: {exception.Message}");
+            await CloseAsync();
+            return CastResult.Unreachable;
+        }
+        finally
+        {
+            Busy.Release();
+        }
+    }
+
+    /// <summary>Sends the TV what a window shows, as live video. Works for whatever the window can play.</summary>
+    public static async Task<CastResult> MirrorAsync(CastDevice device, IntPtr window, string ffmpeg, string title)
+    {
+        await Busy.WaitAsync();
+        try
+        {
+            await CloseAsync();
+            CastLog.Start($"mirror to {device.Name}");
+
+            var capture = new WindowCapture();
+            _capture = capture;
+            if (!await capture.StartAsync(ffmpeg, window))
+            {
+                await CloseAsync();
+                return CastResult.CaptureFailed;
+            }
+
+            capture.Ended += () => _ = EndMirrorAsync(capture);
+            await ConnectAsync(device);
+            _relay = new CastRelay(device.LocalAddress, null, capture.Folder);
+            if (await _session!.LoadAsync(_relay.FolderAddress(WindowCapture.Playlist), "application/x-mpegURL", title))
+                return CastResult.Playing;
+
+            await CloseAsync();
+            return CastResult.CannotPlay;
+        }
+        catch (Exception exception) when (exception is IOException or SocketException or AuthenticationException
+                                              or TimeoutException or OperationCanceledException or JsonException
+                                              or ObjectDisposedException or System.ComponentModel.Win32Exception
+                                              or UnauthorizedAccessException)
+        {
+            CastLog.Add($"failed: {exception.GetType().Name}: {exception.Message}");
+            await CloseAsync();
+            return CastResult.Unreachable;
+        }
+        finally
+        {
+            Busy.Release();
+        }
+    }
+
+    /// <summary>For when the app closes: the encoder is a separate program and has to be stopped.</summary>
+    public static void Shutdown()
+    {
+        _capture?.Dispose();
+        _relay?.Dispose();
+    }
+
+    private static async Task EndMirrorAsync(WindowCapture capture)
+    {
+        if (!ReferenceEquals(capture, _capture))
+            return;
+
+        await StopAsync();
+        Ended?.Invoke();
+    }
+
+    private static async Task ConnectAsync(CastDevice device)
+    {
+        if (_session == null)
+        {
+            var session = new CastSession();
+            session.Ended += () => OnEnded(session);
+            _session = session;
+            await session.ConnectAsync(device);
+        }
+
+        Device = device;
+    }
+
+    public static async Task StopAsync()
+    {
+        await Busy.WaitAsync();
+        try
+        {
+            await CloseAsync();
+        }
+        finally
+        {
+            Busy.Release();
+        }
+    }
+
+    private static async Task CloseAsync()
+    {
+        var session = _session;
+        _session = null;
+        Device = null;
+        if (session != null)
+            await session.StopAsync();
+        _relay?.Dispose();
+        _relay = null;
+        _capture?.Dispose();
+        _capture = null;
+    }
+
+    private static void OnEnded(CastSession session)
+    {
+        if (!ReferenceEquals(session, _session))
+            return;
+
+        _session = null;
+        Device = null;
+        _relay?.Dispose();
+        _relay = null;
+        _capture?.Dispose();
+        _capture = null;
+        Ended?.Invoke();
+    }
+}

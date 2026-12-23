@@ -1,0 +1,14 @@
+using System.Collections.Generic;
+
+namespace WPFWebApp.Models;
+
+/// <param name="Headers">Request headers the stream's server expects, if the playlist names any.</param>
+/// <param name="Group">The playlist's group for the channel, usually its country.</param>
+public sealed record StreamSource(
+    string Label, string Url, IReadOnlyDictionary<string, string>? Headers = null, string? Group = null);
+
+public sealed record Game(string Time, string Title, string Competition, IReadOnlyList<StreamSource> Sources);
+
+public sealed record ScheduleDay(string Name, IReadOnlyList<Game> Matches);
+
+public sealed record Schedule(string LastUpdate, IReadOnlyList<ScheduleDay> Days);

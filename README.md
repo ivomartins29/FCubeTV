@@ -1,0 +1,70 @@
+# WPFWebApp
+
+A Windows (WPF) app that reads a TV programme schedule of sports games and lists the games. Opening a game loads its page in an embedded WebView2 browser.
+
+## Requirements
+
+- Windows 10 or 11
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) to build, and the .NET 10 Desktop Runtime to run
+- [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (already installed on most up-to-date Windows machines)
+- Internet access: the schedule is downloaded each time you open or refresh the games list
+
+## Schedule source
+
+The app ships without a schedule address. Set one on the **Source** screen in the sidebar. It must be an `https://` address, either of a text file in the format the app parses or of a web page that loads such a file, and it is saved in `%APPDATA%\GameTime\source.txt`. You are responsible for the source you use.
+
+The **24/7 Channels** screen reads optional channel list addresses from the same **Source** screen, one per line, and shows the lists together. Each is an `https://` text file with one `Name - https://…` line per channel, or an M3U playlist. `http://` entries are marked **http**: they are unencrypted, and play only if they are HLS or DASH streams. It is saved in `%APPDATA%\GameTime\channels.txt`.
+
+Search finds channels by name or group. The list of groups narrows to those with a match. When an M3U list sets `group-title`, every group is listed beside the channels; picking one also limits the list in the player to it.
+
+While a channel is playing, the list beside the player switches to another one; the **Channels** button shows or hides it.
+
+## Direct streams
+
+When an M3U entry names a referrer page, the player has a **Website** button that opens it in your default browser, for channels whose stream won't play.
+
+An address in a list without `.m3u8` or `.mpd` is checked when opened, and uses the same player if it turns out to be HLS or DASH.
+
+**Play link** plays an `https://` `.m3u8` address. When the stream offers several resolutions they are listed in the player, starting on the highest; **Auto** follows your connection speed. The player loads [hls.js](https://github.com/video-dev/hls.js) from jsDelivr, so it needs internet access, and the stream's server must allow playback from other sites. `.mpd` (DASH) addresses play too, using [dash.js](https://github.com/Dash-Industry-Forum/dash.js); DRM-protected streams don't. `.m3u8` and `.mpd` links in the schedule or channel list play the same way. When an M3U entry names a user agent, referrer or origin (`#EXTVLCOPT`), the app sends it with the stream's requests. A public test stream: `https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8`
+
+## Cast to a TV
+
+The **Cast** button in the player sends the stream to a TV with Chromecast built-in (Google Cast) on the same network; the TV fetches and plays it itself. It works with direct HLS and DASH streams. Sources that open as web pages can't be cast: use **Cast > Mirror this screen**, which opens the Windows wireless display panel.
+
+**Cast > Send player as video** sends the TV a live video of the player, so it also works for web pages. It needs [FFmpeg](https://ffmpeg.org) 8 or newer (`winget install Gyan.FFmpeg.Essentials`), adds a few seconds of delay, takes all of the PC's sound, and needs the window left open. DRM-protected video is likely to be black.
+
+Streams the TV can't fetch itself (because the server wants request headers, or they use `http://`) are relayed through this PC, so keep the app open and allow it through Windows Firewall when asked (tick **Public** too if Windows lists your network as public).
+
+## Connection problems
+
+Failed downloads and streams are retried automatically, and a stream that stays unreachable switches to the next source. The last schedule is kept in `%APPDATA%\GameTime\schedule.txt` for up to 24 hours, so the list shows at once on the next start and stays available if a refresh fails.
+
+## Run it with Visual Studio
+
+1. Open `GameTime.csproj` in Visual Studio 2022 with the **.NET desktop development** workload.
+2. Press **F5** (or **Debug > Start Debugging**).
+
+## Run it from the command line
+
+Run these from the `GameTimeApp` folder:
+
+```powershell
+dotnet restore GameTime.csproj
+```
+
+```powershell
+dotnet run --project GameTime.csproj
+```
+
+To build a release version without running it:
+
+```powershell
+dotnet build GameTime.csproj -c Release
+```
+
+The executable is written to `bin\Release\net10.0-windows\`.
+
+## Notes
+
+- `WPFWebApp.sln` also lists a `SetupApp` installer project (`..\SetupApp\SetupApp.vdproj`) that is not included in this repository. Open or build `GameTime.csproj` directly instead of the solution.
+- Game pages open in WebView2 and keep their data in `%APPDATA%\GameTime`.

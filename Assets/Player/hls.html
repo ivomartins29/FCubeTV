@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Player</title>
+<style>
+    html, body { margin: 0; height: 100%; background: #000; color: #8c9bad; font: 14px "Segoe UI", sans-serif; }
+    video { width: 100%; height: 100%; }
+    #quality { position: absolute; top: 12px; right: 12px; padding: 6px 10px; border-radius: 8px;
+               background: #141c25; color: #eef3f8; border: 1px solid #232f3d; }
+    #message { position: absolute; top: 45%; width: 100%; text-align: center; }
+</style>
+</head>
+<body>
+<video id="video" controls autoplay playsinline></video>
+<select id="quality" aria-label="Quality" hidden></select>
+<div id="message"></div>
+<script>
+    // The stream address arrives after the # so it is never sent anywhere else.
+    const source = decodeURIComponent(location.hash.slice(1));
+    const video = document.getElementById('video');
+    const quality = document.getElementById('quality');
+    const show = text => document.getElementById('message').textContent = text;
+
+    function listQualities(hls) {
+        if (hls.levels.length < 2) return;
+
+        const best = hls.levels
+            .map((level, index) => ({ index, height: level.height || 0, bitrate: level.bitrate || 0 }))
+            .sort((a, b) => b.height - a.height || b.bitrate - a.bitrate);
+
+        for (const level of best) {
+            const rate = (level.bitrate / 1e6).toFixed(1) + ' Mbps';
+            quality.add(new Option(level.height ? `${level.height}p · ${rate}` : rate, level.index));
+        }
+        quality.add(new Option('Auto', -1));
+
+        // Highest first; "Auto" lets the player follow the connection speed instead.
+        hls.startLevel = hls.currentLevel = best[0].index;
+        quality.hidden = false;
+        quality.onchange = () => hls.currentLevel = Number(quality.value);
+    }
+
+    if (!source.startsWith('https://')) {
+        show('No stream address was given.');
+    } else if (new URLSearchParams(location.search).get('type') === 'dash') {
+        load('https://cdn.jsdelivr.net/npm/dashjs@5.3.0/dist/modern/umd/dash.all.min.js', playDash);
+    } else {
+        load('https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js', playHls);
+    }
+
+    function load(library, play) {
+        const script = document.createElement('script');
+        script.src = library;
+        script.onload = play;
+        script.onerror = () => show("The player couldn't load. Check your connection and reload.");
+        document.head.appendChild(script);
+    }
+
+    function fail() {
+        quality.hidden = true;
+        show("This stream couldn't be played. It may be offline, protected or not available where you are.");
+    }
+
+    function playDash() {
+        const player = dashjs.MediaPlayer().create();
+
+        player.on('streamInitialized', () => {
+            const levels = player.getRepresentationsByType('video');
+            if (levels.length < 2 || quality.options.length) return;
+
+            const best = [...levels].sort((a, b) => b.height - a.height || b.bandwidth - a.bandwidth);
+            for (const level of best)
+                quality.add(new Option(`${level.height}p · ${(level.bandwidth / 1e6).toFixed(1)} Mbps`, level.id));
+            quality.add(new Option('Auto', ''));
+
+            const choose = () => {
+                const auto = quality.value === '';
+                player.updateSettings({ streaming: { abr: { autoSwitchBitrate: { video: auto } } } });
+                if (!auto) player.setRepresentationForTypeById('video', quality.value, true);
+            };
+            quality.onchange = choose;
+            quality.hidden = false;
+            choose();
+        });
+        player.on('error', () => { if (!video.videoWidth) fail(); });
+        player.initialize(video, source, true);
+    }
+
+    function playHls() {
+        if (!Hls.isSupported()) return fail();
+
+        const hls = new Hls();
+        let recoveries = 0;
+
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            listQualities(hls);
+            video.play().catch(() => { });
+        });
+        hls.on(Hls.Events.ERROR, (_, error) => {
+            if (!error.fatal) return;
+
+            if (recoveries++ < 3 && error.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                hls.recoverMediaError();
+                return;
+            }
+
+            hls.destroy();
+            fail();
+        });
+
+        hls.loadSource(source);
+        hls.attachMedia(video);
+    }
+</script>
+</body>
+</html>
