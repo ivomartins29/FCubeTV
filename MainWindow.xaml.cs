@@ -24,7 +24,7 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             _ = PreparePlayerAsync();
-            await _viewModel.Games.LoadAsync();
+            await _viewModel.Schedule.LoadAsync();
         };
     }
 
@@ -36,7 +36,7 @@ public partial class MainWindow : Window
         }
         catch (Exception)
         {
-            // The player reports this when a match is opened.
+            // The player reports this when a programme is opened.
         }
     }
 

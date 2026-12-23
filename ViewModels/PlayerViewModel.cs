@@ -22,7 +22,7 @@ public sealed class PlayerViewModel : ObservableObject
     public string Title { get; private set; }
     public IReadOnlyList<StreamSource> Sources { get; private set; }
 
-    /// <summary>The other channels that can be switched to from the player; empty for a game or a link.</summary>
+    /// <summary>The other channels that can be switched to from the player; empty for a programme or a link.</summary>
     public IReadOnlyList<StreamSource> Channels { get; }
     public bool HasAlternatives => Sources.Count > 1;
 

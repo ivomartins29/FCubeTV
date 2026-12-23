@@ -13,7 +13,7 @@ namespace WPFWebApp.Services;
 
 public static partial class ScheduleService
 {
-    private const string DefaultCompetition = "Matches";
+    private const string DefaultCategory = "Other";
 
     private static readonly TimeSpan[] RetryDelays = { TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(3) };
     private static readonly TimeSpan CacheLifetime = TimeSpan.FromHours(24);
@@ -191,7 +191,7 @@ public static partial class ScheduleService
 
     /// <summary>
     /// The feed is plain text: a weekday line, then "CODE LANGUAGE" legend lines,
-    /// then "HH:mm   Title | url" lines. A game appears once per stream.
+    /// then "HH:mm   Title | url" lines. A programme appears once per stream. The README describes the format.
     /// </summary>
     public static Schedule Parse(string content)
     {
@@ -221,9 +221,9 @@ public static partial class ScheduleService
                 CloseDay();
                 dayName = ToTitleCase(line);
             }
-            else if (GameRegex().Match(line) is { Success: true } game)
+            else if (ProgrammeRegex().Match(line) is { Success: true } programme)
             {
-                entries.Add((game.Groups["time"].Value, game.Groups["title"].Value, game.Groups["url"].Value));
+                entries.Add((programme.Groups["time"].Value, programme.Groups["title"].Value, programme.Groups["url"].Value));
             }
             else if (LanguageRegex().Match(line) is { Success: true } legend)
             {
@@ -234,12 +234,12 @@ public static partial class ScheduleService
         CloseDay();
 
         if (days.Count == 0)
-            throw new FormatException("No games were found in the schedule.");
+            throw new FormatException("No programmes were found in the schedule.");
 
         return new Schedule(lastUpdate, days);
     }
 
-    private static List<Game> Group(
+    private static List<Programme> Group(
         IEnumerable<(string Time, string Title, string Url)> entries,
         IReadOnlyDictionary<string, string> languages)
     {
@@ -247,25 +247,25 @@ public static partial class ScheduleService
             .GroupBy(e => (e.Time, e.Title))
             .Select(group =>
             {
-                var (competition, title) = SplitTitle(group.Key.Title);
+                var (category, title) = SplitTitle(group.Key.Title);
                 var sources = group
                     .Select(e => e.Url)
                     .Distinct()
                     .Select(url => new StreamSource(Named(Label(url, languages), url), url))
                     .ToList();
 
-                return new Game(group.Key.Time, title, competition, sources);
+                return new Programme(group.Key.Time, title, category, sources);
             })
             .ToList();
     }
 
-    private static (string Competition, string Title) SplitTitle(string text)
+    private static (string Category, string Title) SplitTitle(string text)
     {
         var separator = text.IndexOf(": ", StringComparison.Ordinal);
 
         return separator > 0
             ? (text[..separator].Trim(), text[(separator + 2)..].Trim())
-            : (DefaultCompetition, text);
+            : (DefaultCategory, text);
     }
 
     private static string Label(string url, IReadOnlyDictionary<string, string> languages)
@@ -302,9 +302,9 @@ public static partial class ScheduleService
     private static partial Regex UpdateRegex();
 
     [GeneratedRegex(@"^(?<time>\d\d:\d\d)\s+(?<title>.+?)\s*\|\s*(?<url>https?://\S+)$")]
-    private static partial Regex GameRegex();
+    private static partial Regex ProgrammeRegex();
 
-    [GeneratedRegex(@"^(?<code>(HD|BR)\d+)\s+(?<language>[A-Za-z]+)$")]
+    [GeneratedRegex(@"^(?<code>[A-Za-z]+\d+)\s+(?<language>[A-Za-z]+)$")]
     private static partial Regex LanguageRegex();
 
     [GeneratedRegex(@"^(?<name>[A-Za-z]+)(?<number>\d+)$")]

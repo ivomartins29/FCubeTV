@@ -3,18 +3,18 @@ using WPFWebApp.Services;
 
 namespace WPFWebApp.ViewModels;
 
-public enum Section { Games, Channels, Link, Source }
+public enum Section { Schedule, Channels, Link, Source }
 
 public sealed class MainViewModel : ObservableObject
 {
-    private Section _section = Section.Games;
+    private Section _section = Section.Schedule;
     private PlayerViewModel? _player;
     private bool _isFullscreen;
 
     public MainViewModel()
     {
-        Games = new GamesViewModel((match, source) =>
-            Player = new PlayerViewModel(this, match.Title, match.Sources, source));
+        Schedule = new ScheduleViewModel((programme, source) =>
+            Player = new PlayerViewModel(this, programme.Title, programme.Sources, source));
 
         Channels = new ChannelsViewModel(channel =>
             Player = new PlayerViewModel(this, channel.Label, new[] { channel }, channel, Channels!.InCountry));
@@ -26,7 +26,7 @@ public sealed class MainViewModel : ObservableObject
         {
             Link.Reload();
             Show(FirstSection());
-            await Games.LoadAsync();
+            await Schedule.LoadAsync();
         });
 
         ShowCommand = new RelayCommand(parameter =>
@@ -40,7 +40,7 @@ public sealed class MainViewModel : ObservableObject
         Show(FirstSection());
     }
 
-    public GamesViewModel Games { get; }
+    public ScheduleViewModel Schedule { get; }
 
     public ChannelsViewModel Channels { get; }
 
@@ -53,15 +53,15 @@ public sealed class MainViewModel : ObservableObject
     public ICommand ToggleFullscreenCommand { get; }
 
     // A menu entry appears once its address is set up and switched on. Source is always there.
-    public bool HasGames => Settings.IsValidUrl(Settings.SourceUrl);
+    public bool HasSchedule => Settings.IsValidUrl(Settings.SourceUrl);
     public bool HasChannels => Settings.Lines(Settings.ChannelsUrl).Length > 0;
     public bool HasLink => Settings.ActiveStreams.Count > 0;
 
-    public bool IsGames => _section == Section.Games;
+    public bool IsSchedule => _section == Section.Schedule;
     public bool IsChannels => _section == Section.Channels;
     public bool IsLink => _section == Section.Link;
     public bool IsSource => _section == Section.Source;
-    public bool ShowGamesPage => IsGames && Player == null;
+    public bool ShowGamesPage => IsSchedule && Player == null;
     public bool ShowChannelsPage => IsChannels && Player == null;
     public bool ShowLinkPage => IsLink && Player == null;
     public bool ShowSourcePage => IsSource && Player == null;
@@ -79,7 +79,7 @@ public sealed class MainViewModel : ObservableObject
     public bool IsFullscreen { get => _isFullscreen; set => Set(ref _isFullscreen, value); }
 
     private Section FirstSection() =>
-        HasGames ? Section.Games
+        HasSchedule ? Section.Schedule
         : HasChannels ? Section.Channels
         : HasLink ? Section.Link
         : Section.Source;
@@ -103,10 +103,10 @@ public sealed class MainViewModel : ObservableObject
 
     private void RaisePages()
     {
-        Raise(nameof(HasGames));
+        Raise(nameof(HasSchedule));
         Raise(nameof(HasChannels));
         Raise(nameof(HasLink));
-        Raise(nameof(IsGames));
+        Raise(nameof(IsSchedule));
         Raise(nameof(IsChannels));
         Raise(nameof(IsLink));
         Raise(nameof(IsSource));

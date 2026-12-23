@@ -2,27 +2,27 @@
 
 # FCube TV
 
-A Windows app for watching live sports, 24/7 channels and stream links in one place, and sending them to a TV.
+A Windows player for your own HLS and DASH streams, channel lists and programme schedules, which can also send them to a TV.
 
-- **Games**: lists the games from a TV programme schedule and opens each one in the built-in player.
+- **Schedule**: lists the programmes in a schedule you add, by day and category, and opens each one in the built-in player.
 - **24/7 Channels**: shows channels from your own lists or M3U playlists, with search and groups.
 - **Play link**: plays saved HLS and DASH stream addresses.
 - **Cast**: sends a stream, or a live video of the player, to a TV with Chromecast built-in.
 
-It comes without any schedule, channels or streams: you add your own on the **Source** screen. FCube TV was called GameTime before.
+It comes without any schedule, channels or streams: you add your own on the **Source** screen, and should only add content you have the right to watch. FCube TV was called GameTime before.
 
 ## Requirements
 
 - Windows 10 or 11 (the installer needs a 64-bit Windows 10 version 1809 or later)
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) to build, and the .NET 10 Desktop Runtime to run a build of your own; the installer includes the runtime
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (already installed on most up-to-date Windows machines)
-- Internet access: the schedule is downloaded each time you open or refresh the games list
+- Internet access: the schedule is downloaded each time you open or refresh the **Schedule** screen
 
 ## Schedule source
 
-The app ships without a schedule address. Set one on the **Source** screen in the sidebar. It must be an `https://` address, either of a text file in the format the app parses or of a web page that loads such a file, and it is saved in `%APPDATA%\FCubeTV\source.txt`. Streams in it with `http://` addresses are marked **http**: they are unencrypted. You are responsible for the source you use.
+The app ships without a schedule address. Set one on the **Source** screen in the sidebar. It must be an `https://` address, either of a text file in the format below or of a web page that loads such a file, and it is saved in `%APPDATA%\FCubeTV\source.txt`. Streams in it with `http://` addresses are marked **http**: they are unencrypted. You are responsible for the source you use.
 
-Each address on the **Source** screen can be given a name, and has a switch: one that is off stays saved but isn't used. A stream's name is shown as its title in the player. **Games**, **24/7 Channels** and **Play link** appear in the sidebar only when their address is set and switched on.
+Each address on the **Source** screen can be given a name, and has a switch: one that is off stays saved but isn't used. A stream's name is shown as its title in the player. **Schedule**, **24/7 Channels** and **Play link** appear in the sidebar only when their address is set and switched on.
 
 The **24/7 Channels** screen reads optional channel list addresses from the same **Source** screen (**Add list** adds another), and shows the lists together. Each is an `https://` text file with one `Name - https://…` line per channel, or an M3U playlist. `http://` entries are marked **http**: they are unencrypted, and play only if they are HLS or DASH streams. It is saved in `%APPDATA%\FCubeTV\channels.txt`.
 
@@ -31,6 +31,25 @@ The **Source** screen also takes optional `https://` `.m3u8` or `.mpd` stream ad
 Search finds channels by name or group. The list of groups narrows to those with a match. When an M3U list sets `group-title`, every group is listed beside the channels; picking one also limits the list in the player to it.
 
 While a channel is playing, the list beside the player switches to another one; the **Channels** button shows or hides it.
+
+### Schedule format
+
+A plain text file, which you can write yourself:
+
+```text
+LAST UPDATE: 1 May 2026 |
+
+MONDAY
+EN1 ENGLISH
+09:00   Community TV: Council meeting | https://media.example.org/en1.m3u8
+14:30   Lectures: Introduction to astronomy | https://media.example.org/en1.m3u8
+14:30   Lectures: Introduction to astronomy | https://media.example.org/pt1.m3u8
+```
+
+- A weekday in English starts a day.
+- `09:00   Title | address` is a programme. Lines with the same time and title become one programme with several streams. Text before the first `: ` in the title is its category.
+- `EN1 ENGLISH` is optional and gives the language of streams whose address ends in that code, such as `en1.m3u8`.
+- `LAST UPDATE: … |` is optional and is shown above the list.
 
 ## Direct streams
 
@@ -95,7 +114,9 @@ Settings, browser data and `cast.log` stay in `%APPDATA%\FCubeTV`. The log names
 
 ## Content
 
-This project hosts, supplies and recommends no streams, channel lists or schedules. Use it only with content you have the right to watch.
+FCube TV is a general-purpose player. This project hosts, supplies, links to and recommends no streams, channel lists or schedules, apart from the public test stream above, and isn't affiliated with any broadcaster or streaming service. It doesn't get around DRM.
+
+Use it only with content you have the right to watch. Issues and pull requests that add or ask for sources are closed.
 
 ## Contributing
 
@@ -107,5 +128,5 @@ FCube TV is released under the [MIT License](LICENSE).
 
 ## Notes
 
-- Game pages open in WebView2 and keep their data in `%APPDATA%\FCubeTV`.
+- Web pages open in WebView2 and keep their data in `%APPDATA%\FCubeTV`.
 - The icon is drawn in `Assets\icon.svg`. `icon.png` and `icon.ico` (16 to 256 pixels) are made from it, so update all three together.

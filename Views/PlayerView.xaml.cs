@@ -115,7 +115,7 @@ public partial class PlayerView : UserControl
     private int _request;
     private DateTime _lastRecovery;
 
-    /// <summary>Starting the browser engine is the slow part, so it can be done ahead of the first match.</summary>
+    /// <summary>Starting the browser engine is the slow part, so it can be done ahead of the first programme.</summary>
     public static Task<CoreWebView2Environment> PrepareAsync()
     {
         if (_environment is { IsFaulted: false })
@@ -598,7 +598,7 @@ public partial class PlayerView : UserControl
         else if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
         {
             _environment = null;
-            ShowMessage("The player stopped unexpectedly. Go back and open the match again.");
+            ShowMessage("The player stopped unexpectedly. Go back and open it again.");
         }
     }
 

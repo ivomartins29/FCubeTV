@@ -12,16 +12,16 @@ using WPFWebApp.Services;
 
 namespace WPFWebApp.ViewModels;
 
-public sealed class GamesViewModel : ObservableObject
+public sealed class ScheduleViewModel : ObservableObject
 {
-    private const string AllCompetitions = "All";
+    private const string AllCategories = "All";
 
     private Schedule? _schedule;
     private IReadOnlyList<ScheduleDay> _days = Array.Empty<ScheduleDay>();
-    private IReadOnlyList<string> _competitions = Array.Empty<string>();
-    private IReadOnlyList<Game> _matches = Array.Empty<Game>();
+    private IReadOnlyList<string> _categories = Array.Empty<string>();
+    private IReadOnlyList<Programme> _programmes = Array.Empty<Programme>();
     private ScheduleDay? _selectedDay;
-    private string? _selectedCompetition;
+    private string? _selectedCategory;
     private string _search = "";
     private string? _error;
     private bool _isLoading;
@@ -30,7 +30,7 @@ public sealed class GamesViewModel : ObservableObject
     private string? _loadedUrl;
     private readonly DispatcherTimer _retryTimer = new() { Interval = TimeSpan.FromSeconds(30) };
 
-    public GamesViewModel(Action<Game, StreamSource> play)
+    public ScheduleViewModel(Action<Programme, StreamSource> play)
     {
         RefreshCommand = new RelayCommand(async () => await LoadAsync());
         WatchCommand = new RelayCommand(parameter =>
@@ -38,9 +38,9 @@ public sealed class GamesViewModel : ObservableObject
             if (parameter is not StreamSource source)
                 return;
 
-            var match = Matches.FirstOrDefault(m => m.Sources.Any(s => ReferenceEquals(s, source)));
-            if (match != null)
-                play(match, source);
+            var programme = Programmes.FirstOrDefault(m => m.Sources.Any(s => ReferenceEquals(s, source)));
+            if (programme != null)
+                play(programme, source);
         });
 
         // Keep trying after a failure, and at once when the network comes back.
@@ -61,14 +61,14 @@ public sealed class GamesViewModel : ObservableObject
     public ICommand WatchCommand { get; }
 
     public IReadOnlyList<ScheduleDay> Days { get => _days; private set => Set(ref _days, value); }
-    public IReadOnlyList<string> Competitions { get => _competitions; private set => Set(ref _competitions, value); }
+    public IReadOnlyList<string> Categories { get => _categories; private set => Set(ref _categories, value); }
 
-    public IReadOnlyList<Game> Matches
+    public IReadOnlyList<Programme> Programmes
     {
-        get => _matches;
+        get => _programmes;
         private set
         {
-            _matches = value;
+            _programmes = value;
             Raise();
             Raise(nameof(Summary));
             Raise(nameof(IsEmpty));
@@ -83,25 +83,25 @@ public sealed class GamesViewModel : ObservableObject
             if (!Set(ref _selectedDay, value))
                 return;
 
-            var previous = SelectedCompetition;
-            Competitions = (value?.Matches ?? Array.Empty<Game>())
-                .Select(m => m.Competition)
+            var previous = SelectedCategory;
+            Categories = (value?.Programmes ?? Array.Empty<Programme>())
+                .Select(m => m.Category)
                 .Distinct()
                 .OrderBy(c => c)
-                .Prepend(AllCompetitions)
+                .Prepend(AllCategories)
                 .ToList();
-            _selectedCompetition = previous != null && Competitions.Contains(previous) ? previous : AllCompetitions;
-            Raise(nameof(SelectedCompetition));
+            _selectedCategory = previous != null && Categories.Contains(previous) ? previous : AllCategories;
+            Raise(nameof(SelectedCategory));
             Filter();
         }
     }
 
-    public string? SelectedCompetition
+    public string? SelectedCategory
     {
-        get => _selectedCompetition;
+        get => _selectedCategory;
         set
         {
-            if (Set(ref _selectedCompetition, value))
+            if (Set(ref _selectedCategory, value))
                 Filter();
         }
     }
@@ -152,11 +152,11 @@ public sealed class GamesViewModel : ObservableObject
         }
     }
 
-    public bool IsEmpty => !IsLoading && !NeedsSource && Error == null && Matches.Count == 0;
+    public bool IsEmpty => !IsLoading && !NeedsSource && Error == null && Programmes.Count == 0;
 
     public string Summary => _schedule == null
         ? ""
-        : $"{Matches.Count} {(Matches.Count == 1 ? "game" : "games")}"
+        : $"{Programmes.Count} {(Programmes.Count == 1 ? "programme" : "programmes")}"
           + (_schedule.LastUpdate.Length > 0 ? $" · schedule updated {_schedule.LastUpdate}" : "")
           + (_isStale ? " · couldn't refresh, showing saved copy" : "");
 
@@ -250,11 +250,11 @@ public sealed class GamesViewModel : ObservableObject
     {
         var term = Search.Trim();
 
-        Matches = (SelectedDay?.Matches ?? Array.Empty<Game>())
-            .Where(m => SelectedCompetition is null or AllCompetitions || m.Competition == SelectedCompetition)
+        Programmes = (SelectedDay?.Programmes ?? Array.Empty<Programme>())
+            .Where(m => SelectedCategory is null or AllCategories || m.Category == SelectedCategory)
             .Where(m => term.Length == 0
                         || m.Title.Contains(term, StringComparison.CurrentCultureIgnoreCase)
-                        || m.Competition.Contains(term, StringComparison.CurrentCultureIgnoreCase))
+                        || m.Category.Contains(term, StringComparison.CurrentCultureIgnoreCase))
             .ToList();
     }
 }

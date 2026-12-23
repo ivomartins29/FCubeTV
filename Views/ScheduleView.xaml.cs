@@ -4,9 +4,9 @@ using System.Windows.Input;
 
 namespace WPFWebApp.Views;
 
-public partial class GamesView : UserControl
+public partial class ScheduleView : UserControl
 {
-    public GamesView()
+    public ScheduleView()
     {
         InitializeComponent();
         CommandBindings.Add(new CommandBinding(ApplicationCommands.Find, (_, _) => SearchBox.Focus()));

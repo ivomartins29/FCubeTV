@@ -69,7 +69,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="32,24,32,24" MaxWidth="640" HorizontalAlignment="Left">
             <TextBlock Style="{StaticResource Title}" Text="Source"/>
-            <TextBlock Style="{StaticResource Subtitle}" Text="Where FCube TV reads the games schedule, channel list and stream from."/>
+            <TextBlock Style="{StaticResource Subtitle}" Text="Where FCube TV reads the schedule, channel list and stream from."/>
 
             <Border Margin="0,24,0,0" Padding="24" CornerRadius="12" Width="600" Background="{StaticResource Surface}"
                     BorderBrush="{StaticResource Line}" BorderThickness="1">
