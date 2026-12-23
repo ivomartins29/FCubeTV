@@ -11,7 +11,7 @@ public partial class SourceView : UserControl
     public SourceView() => InitializeComponent();
 }
 
-/// <summary>Visible when there is a value: only rows inside the channel lists can be removed.</summary>
+/// <summary>Visible when there is a value: only rows inside a list can be removed.</summary>
 public sealed class HasValueConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>

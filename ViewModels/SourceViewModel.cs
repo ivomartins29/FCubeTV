@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -12,21 +13,21 @@ namespace WPFWebApp.ViewModels;
 public sealed class SourceViewModel : ObservableObject
 {
     private SourceEntry _schedule = new();
-    private SourceEntry _stream = new();
     private string? _error;
 
     public SourceViewModel(Action saved)
     {
         AddListCommand = new RelayCommand(() => ChannelLists.Add(new SourceEntry()));
-        RemoveListCommand = new RelayCommand(parameter =>
+        AddStreamCommand = new RelayCommand(() => Streams.Add(new SourceEntry()));
+        RemoveCommand = new RelayCommand(parameter =>
         {
-            if (parameter is SourceEntry entry)
-                ChannelLists.Remove(entry);
+            if (parameter is SourceEntry entry && !ChannelLists.Remove(entry))
+                Streams.Remove(entry);
         });
 
         SaveCommand = new RelayCommand(async () =>
         {
-            var all = ChannelLists.Prepend(Schedule).Append(Stream).ToList();
+            var all = ChannelLists.Prepend(Schedule).Concat(Streams).ToList();
             var entered = all.Where(entry => !string.IsNullOrWhiteSpace(entry.Url)).ToList();
 
             // Any address can be left empty, but not all of them, and a name needs one.
@@ -37,16 +38,19 @@ public sealed class SourceViewModel : ObservableObject
                 return;
             }
 
-            if (!string.IsNullOrWhiteSpace(Stream.Url) && !HlsLink.Matches(Stream.Url.Trim()))
+            var streams = Streams.Where(entry => !string.IsNullOrWhiteSpace(entry.Url)).ToList();
+            if (!streams.All(entry => HlsLink.Matches(entry.Url.Trim())))
             {
-                Error = "The stream address must be an .m3u8 or .mpd stream.";
+                Error = "Every stream address must be an .m3u8 or .mpd stream.";
                 return;
             }
 
             // A channel list can end in .m3u8 too, and wouldn't play.
-            if (Stream.Enabled && await IsChannelListAsync(Stream.Url.Trim()))
+            var lists = await Task.WhenAll(streams.Where(entry => entry.Enabled)
+                .Select(entry => IsChannelListAsync(entry.Url.Trim())));
+            if (lists.Contains(true))
             {
-                Error = "The stream address is a channel list. Add it under channel lists instead.";
+                Error = "A stream address is a channel list. Add it under channel lists instead.";
                 return;
             }
 
@@ -54,7 +58,7 @@ public sealed class SourceViewModel : ObservableObject
             {
                 Settings.Schedule = Schedule;
                 Settings.ChannelLists = ChannelLists;
-                Settings.Stream = Stream;
+                Settings.Streams = Streams;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
@@ -84,26 +88,32 @@ public sealed class SourceViewModel : ObservableObject
 
     public ICommand SaveCommand { get; }
     public ICommand AddListCommand { get; }
-    public ICommand RemoveListCommand { get; }
+    public ICommand AddStreamCommand { get; }
+    public ICommand RemoveCommand { get; }
 
     public SourceEntry Schedule { get => _schedule; private set => Set(ref _schedule, value); }
 
     public ObservableCollection<SourceEntry> ChannelLists { get; } = new();
 
-    public SourceEntry Stream { get => _stream; private set => Set(ref _stream, value); }
+    public ObservableCollection<SourceEntry> Streams { get; } = new();
 
     public string? Error { get => _error; private set => Set(ref _error, value); }
 
     public void Reset()
     {
         Schedule = Settings.Schedule;
-        Stream = Settings.Stream;
-        ChannelLists.Clear();
-        foreach (var entry in Settings.ChannelLists)
-            ChannelLists.Add(entry);
-        // There is always a row to type in.
-        if (ChannelLists.Count == 0)
-            ChannelLists.Add(new SourceEntry());
+        Fill(ChannelLists, Settings.ChannelLists);
+        Fill(Streams, Settings.Streams);
         Error = null;
+    }
+
+    private static void Fill(ObservableCollection<SourceEntry> rows, IReadOnlyList<SourceEntry> saved)
+    {
+        rows.Clear();
+        foreach (var entry in saved)
+            rows.Add(entry);
+        // There is always a row to type in.
+        if (rows.Count == 0)
+            rows.Add(new SourceEntry());
     }
 }
