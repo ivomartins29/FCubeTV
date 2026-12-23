@@ -30,7 +30,18 @@ The **Source** screen also takes optional `https://` `.m3u8` or `.mpd` stream ad
 
 Search finds channels by name or group. The list of groups narrows to those with a match. When an M3U list sets `group-title`, every group is listed beside the channels; picking one also limits the list in the player to it.
 
+Channels show the logo their M3U list names (`tvg-logo`, `https://` only), or a play icon if there is none or Windows can't read it. **Show channel logos** on the **Source** screen turns them off.
+
 While a channel is playing, the list beside the player switches to another one; the **Channels** button shows or hides it.
+
+### Finding channel lists
+
+These independent projects publish M3U lists. Copy the playlist address from the project's page into the channel list on the **Source** screen:
+
+- [M3UPT](https://github.com/LITUATUI/M3UPT): TV and radio in Portuguese. The project says it includes public and official streams only.
+- [Free-TV/IPTV](https://github.com/Free-TV/IPTV): channels from around the world that the project describes as free.
+
+They aren't part of FCube TV, which hasn't checked their streams, and their contents can change. A channel may not be free or licensed where you live, so check that you may watch it.
 
 ### Schedule format
 
@@ -108,15 +119,15 @@ This writes `installer\Output\FCubeTV-Setup-1.1.0.exe`. It isn't code-signed, so
 
 ## Privacy
 
-FCube TV has no accounts, analytics or telemetry of its own. It connects to the addresses you add and whatever they lead to, and to Cast devices on your network. The WebView2 browser it uses is Microsoft's and follows [Microsoft's own data settings](https://learn.microsoft.com/microsoft-edge/webview2/concepts/data-privacy).
+FCube TV has no accounts, analytics or telemetry of its own. It connects to the addresses you add and whatever they lead to, including the sites that host the channel logos in your lists, and to Cast devices on your network. The WebView2 browser it uses is Microsoft's and follows [Microsoft's own data settings](https://learn.microsoft.com/microsoft-edge/webview2/concepts/data-privacy).
 
-Settings, browser data and `cast.log` stay in `%APPDATA%\FCubeTV`. The log names your TV and the servers you cast from, so look through it before you share it.
+Settings, browser data, small copies of channel logos (up to 40 MB) and `cast.log` stay in `%APPDATA%\FCubeTV`. The log names your TV and the servers you cast from, so look through it before you share it.
 
 ## Content
 
-FCube TV is a general-purpose player. This project hosts, supplies, links to and recommends no streams, channel lists or schedules, apart from the public test stream above, and isn't affiliated with any broadcaster or streaming service. It doesn't get around DRM.
+FCube TV is a general-purpose player. This project hosts no streams, channel lists or schedules, and the app comes without any. The lists linked above are independent projects. FCube TV isn't affiliated with them, or with any broadcaster or streaming service. Channel names and logos come from the lists you add and belong to their owners. It doesn't get around DRM.
 
-Use it only with content you have the right to watch. Issues and pull requests that add or ask for sources are closed.
+Use it only with content you have the right to watch. Issues and pull requests that add or ask for more sources are closed.
 
 ## Contributing
 

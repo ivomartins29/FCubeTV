@@ -152,7 +152,11 @@ public sealed class ChannelsViewModel : ObservableObject
             .Select(same =>
             {
                 var best = same.FirstOrDefault(channel => channel.Headers != null) ?? same.First();
-                return best with { Group = best.Group ?? same.Select(channel => channel.Group).FirstOrDefault(g => g != null) };
+                return best with
+                {
+                    Group = best.Group ?? same.Select(channel => channel.Group).FirstOrDefault(g => g != null),
+                    Logo = best.Logo ?? same.Select(channel => channel.Logo).FirstOrDefault(l => l != null)
+                };
             })
             .ToList();
 

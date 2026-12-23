@@ -58,6 +58,7 @@ public static partial class ScheduleService
         var channels = new List<StreamSource>();
         string? title = null;
         string? group = null;
+        string? logo = null;
         var headers = new Dictionary<string, string>();
 
         using var reader = new StringReader(content);
@@ -69,6 +70,7 @@ public static partial class ScheduleService
             {
                 title = TitleRegex().Match(line).Groups["title"].Value.Trim();
                 group = GroupRegex().Match(line) is { Success: true } found ? found.Groups["group"].Value.Trim() : null;
+                logo = LogoRegex().Match(line) is { Success: true } picture ? picture.Groups["logo"].Value : null;
                 headers = new Dictionary<string, string>();
             }
             else if (OptionRegex().Match(line) is { Success: true } option)
@@ -86,9 +88,10 @@ public static partial class ScheduleService
             {
                 // An M3U entry: the address follows its #EXTINF line.
                 channels.Add(new StreamSource(Named(string.IsNullOrEmpty(title) ? address.Host : title, line), line,
-                    headers.Count > 0 ? headers : null, string.IsNullOrEmpty(group) ? null : group));
+                    headers.Count > 0 ? headers : null, string.IsNullOrEmpty(group) ? null : group, logo));
                 title = null;
                 group = null;
+                logo = null;
                 headers = new Dictionary<string, string>();
             }
             else if (ChannelRegex().Match(line) is { Success: true } channel)
@@ -100,6 +103,7 @@ public static partial class ScheduleService
             {
                 title = null; // an entry that was skipped, such as an rtmp one
                 group = null;
+                logo = null;
                 headers = new Dictionary<string, string>();
             }
         }
@@ -294,6 +298,9 @@ public static partial class ScheduleService
 
     [GeneratedRegex("group-title=\"(?<group>[^\"]*)\"", RegexOptions.IgnoreCase)]
     private static partial Regex GroupRegex();
+
+    [GeneratedRegex("tvg-logo=\"(?<logo>https://[^\"\\s]+)\"", RegexOptions.IgnoreCase)]
+    private static partial Regex LogoRegex();
 
     [GeneratedRegex("^#EXTVLCOPT:http-(?<name>user-agent|referr?er|origin)=(?<value>.+)$", RegexOptions.IgnoreCase)]
     private static partial Regex OptionRegex();

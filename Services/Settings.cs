@@ -12,6 +12,7 @@ public static class Settings
     private static readonly string SourceFile = Path.Combine(Folder, "source.txt");
     private static readonly string ChannelsFile = Path.Combine(Folder, "channels.txt");
     private static readonly string StreamFile = Path.Combine(Folder, "stream.txt");
+    private static readonly string LogosFile = Path.Combine(Folder, "logos.txt");
 
     // The addresses as the user entered them on the Source screen, switched off ones included.
     public static SourceEntry Schedule
@@ -30,6 +31,17 @@ public static class Settings
     {
         get => Read(StreamFile);
         set => Write(StreamFile, value);
+    }
+
+    /// <summary>Whether channels show the logos their lists name. On unless it was switched off.</summary>
+    public static bool ShowLogos
+    {
+        get => !File.Exists(LogosFile) || File.ReadAllText(LogosFile).Trim() != "off";
+        set
+        {
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(LogosFile, value ? "on" : "off");
+        }
     }
 
     // The addresses in use: empty when unset or switched off.

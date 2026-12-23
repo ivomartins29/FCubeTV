@@ -80,6 +80,13 @@
                     <TextBlock Text="24/7 channel list addresses (https, optional)" FontWeight="SemiBold" Margin="0,8,0,10"/>
                     <ItemsControl ItemsSource="{Binding ChannelLists}" ItemTemplate="{StaticResource Entry}" Focusable="False"/>
                     <Button Content="Add list" HorizontalAlignment="Left" Command="{Binding AddListCommand}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding ShowLogos}" VerticalAlignment="Center"
+                                  AutomationProperties.Name="Show channel logos"/>
+                        <TextBlock Text="Show channel logos" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="Logos are downloaded from the sites your lists name, which can see your IP address."
+                               Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
 
                     <TextBlock Text="Stream addresses (https, .m3u8 or .mpd, optional)" FontWeight="SemiBold" Margin="0,18,0,10"/>
                     <ItemsControl ItemsSource="{Binding Streams}" ItemTemplate="{StaticResource Entry}" Focusable="False"/>

@@ -14,6 +14,7 @@ public sealed class SourceViewModel : ObservableObject
 {
     private SourceEntry _schedule = new();
     private string? _error;
+    private bool _showLogos;
 
     public SourceViewModel(Action saved)
     {
@@ -59,6 +60,7 @@ public sealed class SourceViewModel : ObservableObject
                 Settings.Schedule = Schedule;
                 Settings.ChannelLists = ChannelLists;
                 Settings.Streams = Streams;
+                ChannelLogos.Enabled = ShowLogos;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
@@ -97,6 +99,8 @@ public sealed class SourceViewModel : ObservableObject
 
     public ObservableCollection<SourceEntry> Streams { get; } = new();
 
+    public bool ShowLogos { get => _showLogos; set => Set(ref _showLogos, value); }
+
     public string? Error { get => _error; private set => Set(ref _error, value); }
 
     public void Reset()
@@ -104,6 +108,7 @@ public sealed class SourceViewModel : ObservableObject
         Schedule = Settings.Schedule;
         Fill(ChannelLists, Settings.ChannelLists);
         Fill(Streams, Settings.Streams);
+        ShowLogos = ChannelLogos.Enabled;
         Error = null;
     }
 
