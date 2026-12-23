@@ -4,7 +4,7 @@
 
 A Windows player for your own HLS and DASH streams, channel lists and programme schedules, which can also send them to a TV.
 
-- **24/7 Channels**: shows channels from your own lists or M3U playlists, with search and groups.
+- **24/7 Channels**: shows channels from your own lists or M3U playlists, with groups, and a search for each.
 - **Play link**: plays saved HLS and DASH stream addresses.
 - **Cast**: sends a stream, or a live video of the player, to a TV with Chromecast built-in.
 - **Schedule** (optional module): lists the programmes in a schedule you add, by day and category, and opens each one in the built-in player.
@@ -32,7 +32,7 @@ The **24/7 Channels** screen reads optional channel list addresses from the same
 
 The **Source** screen also takes optional `https://` `.m3u8` or `.mpd` stream addresses (**Add stream** adds another), which are listed on the **Play link** screen. With more than one, the player lists them beside the video so you can switch. They are saved in `%APPDATA%\FCubeTV\stream.txt`.
 
-Search finds channels by name or group. The list of groups narrows to those with a match. When an M3U list sets `group-title`, every group is listed beside the channels; picking one also limits the list in the player to it.
+When an M3U list sets `group-title`, every group is listed beside the channels; picking one also limits the list in the player to it. **Search groups** narrows the list of groups. **Search channels** finds channels by name in the chosen group, and leaves only the groups with a match. The **Last** button opens the channel you watched last, also after a restart; only that one is remembered, on your PC.
 
 Channels show the logo their M3U list names (`tvg-logo`, `https://` only), or a play icon if there is none or Windows can't read it. **Show channel logos** on the **Source** screen turns them off. The two buttons beside **Refresh** make the channels smaller or larger.
 

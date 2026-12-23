@@ -40,6 +40,13 @@ public static class Settings
         set => WriteOption("channel-size.txt", value?.ToString() ?? "");
     }
 
+    /// <summary>The channel watched last: its address, and its name in case the list gives it another address.</summary>
+    public static (string Url, string Label) LastChannel
+    {
+        get => Lines(ReadOption("last-channel.txt")) is [var url, var label, ..] ? (url, label) : ("", "");
+        set => WriteOption("last-channel.txt", $"{value.Url}\n{value.Label}");
+    }
+
     /// <summary>Whether the sidebar shows only its icons.</summary>
     public static bool IsSidebarCollapsed
     {
@@ -71,7 +78,7 @@ public static class Settings
             .Select((entry, index) => new StreamSource(entry.Name.Length > 0 ? entry.Name : $"Stream {index + 1}", entry.Url))
             .ToList();
 
-    // How things look isn't worth an error message, so these fall back to the default.
+    // These aren't worth an error message, so they fall back to the default.
     private static string ReadOption(string name)
     {
         try

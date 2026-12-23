@@ -17,8 +17,18 @@ public sealed class MainViewModel : ObservableObject
         Schedule = ScheduleModules.Load((title, sources, source) =>
             Player = new PlayerViewModel(this, title, sources, source));
 
-        Channels = new ChannelsViewModel(channel =>
-            Player = new PlayerViewModel(this, channel.Label, new[] { channel }, channel, Channels!.InCountry));
+        Channels = new ChannelsViewModel((channel, others) =>
+        {
+            var player = new PlayerViewModel(this, channel.Label, new[] { channel }, channel, others);
+            Channels!.Remember(channel);
+            // The player can switch to another channel.
+            player.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(PlayerViewModel.Selected))
+                    Channels.Remember(player.Selected);
+            };
+            Player = player;
+        });
 
         Link = new LinkViewModel((stream, others) =>
             Player = new PlayerViewModel(this, stream.Label, new[] { stream }, stream, others));

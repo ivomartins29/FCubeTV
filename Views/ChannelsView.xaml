@@ -43,6 +43,20 @@
                 </StackPanel>
             </Button>
         </DataTemplate>
+
+        <!-- What a search box is for, until something is typed. Tag is the text in the box. -->
+        <Style x:Key="SearchHint" TargetType="TextBlock">
+            <Setter Property="Margin" Value="11,0,0,0"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
     <Grid Margin="32,24,22,0">
         <Grid.RowDefinitions>
@@ -66,20 +80,40 @@
                     <TextBlock Text="Refresh" Margin="8,0,0,0"/>
                 </StackPanel>
             </Button>
-            <StackPanel>
+            <StackPanel DockPanel.Dock="Left">
                 <TextBlock Style="{StaticResource Title}" Text="24/7 Channels"/>
                 <TextBlock Style="{StaticResource Subtitle}" Text="Channels from your own list."/>
             </StackPanel>
+            <!-- Gets the room that is left, so a long name is cut short rather than the title. -->
+            <Button HorizontalAlignment="Right" VerticalAlignment="Center" Margin="16,0,8,0" Command="{Binding WatchLastCommand}"
+                    ToolTip="Open the last channel you watched"
+                    AutomationProperties.Name="{Binding LastChannel.Label, StringFormat='Open last channel: {0}'}"
+                    Visibility="{Binding HasLastChannel, Converter={StaticResource Visible}}">
+                <DockPanel>
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE768;" FontSize="14" Foreground="{StaticResource Accent}"/>
+                    <TextBlock Text="{Binding LastChannel.Label, StringFormat='Last: {0}'}" Margin="8,0,0,0" MaxWidth="180" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"/>
+                </DockPanel>
+            </Button>
         </DockPanel>
 
         <Grid Grid.Row="1">
             <DockPanel>
-            <ListBox x:Name="Groups" DockPanel.Dock="Left" Width="230" Margin="0,0,16,0" Background="Transparent" BorderThickness="0"
+            <DockPanel DockPanel.Dock="Left" Width="230" Margin="0,0,16,0"
+                       Visibility="{Binding HasCountries, Converter={StaticResource Visible}}">
+            <Grid DockPanel.Dock="Top" Margin="0,0,10,12">
+                <TextBox x:Name="GroupSearchBox" Text="{Binding GroupSearch, UpdateSourceTrigger=PropertyChanged, Delay=200}" Padding="8,7"
+                         Background="{StaticResource Surface}" Foreground="{StaticResource Text}"
+                         BorderBrush="{StaticResource Line}" CaretBrush="{StaticResource Text}"
+                         AutomationProperties.Name="Search groups"/>
+                <TextBlock Style="{StaticResource SearchHint}" Text="Search groups" Tag="{Binding Text, ElementName=GroupSearchBox}"/>
+            </Grid>
+            <ListBox x:Name="Groups" Background="Transparent" BorderThickness="0"
                      ItemsSource="{Binding Countries}" DisplayMemberPath="Label"
                      SelectedItem="{Binding SelectedCountry, Mode=OneWay}" SelectionChanged="Group_SelectionChanged"
                      ItemContainerStyle="{StaticResource ChipItem}" AutomationProperties.Name="Group"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     Visibility="{Binding HasCountries, Converter={StaticResource Visible}}"/>
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+            </DockPanel>
 
             <DockPanel DockPanel.Dock="Top" Margin="0,0,10,12">
                 <TextBlock DockPanel.Dock="Right" Text="{Binding Summary}" Foreground="{StaticResource Muted}"
@@ -89,19 +123,7 @@
                              Background="{StaticResource Surface}" Foreground="{StaticResource Text}"
                              BorderBrush="{StaticResource Line}" CaretBrush="{StaticResource Text}"
                              AutomationProperties.Name="Search channels"/>
-                    <TextBlock Text="Search channels or groups" Margin="11,0,0,0" IsHitTestVisible="False"
-                               VerticalAlignment="Center" Foreground="{StaticResource Muted}">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
-                                        <Setter Property="Visibility" Value="Visible"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                    <TextBlock Style="{StaticResource SearchHint}" Text="Search channels" Tag="{Binding Text, ElementName=SearchBox}"/>
                 </Grid>
             </DockPanel>
 

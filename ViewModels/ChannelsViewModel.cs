@@ -11,7 +11,11 @@ using WPFWebApp.Services;
 namespace WPFWebApp.ViewModels;
 
 /// <param name="Name">The group's name, or "" for all channels.</param>
-public sealed record ChannelCountry(string Name, string Label);
+public sealed record ChannelCountry(string Name, string Label)
+{
+    // What a screen reader says for it.
+    public override string ToString() => Label;
+}
 
 public sealed class ChannelsViewModel : ObservableObject
 {
@@ -19,6 +23,8 @@ public sealed class ChannelsViewModel : ObservableObject
     private IReadOnlyList<StreamSource> _shown = Array.Empty<StreamSource>();
     private string _country = "";
     private string _search = "";
+    private string _groupSearch = "";
+    private IReadOnlyList<StreamSource> _matching = Array.Empty<StreamSource>();
     private string? _summary;
     private int _failedLists;
     private IReadOnlyList<StreamSource> _channels = Array.Empty<StreamSource>();
@@ -26,19 +32,55 @@ public sealed class ChannelsViewModel : ObservableObject
     private bool _isLoading;
     private bool _needsSource;
     private string? _loadedUrl;
+    private StreamSource? _lastChannel;
 
-    public ChannelsViewModel(Action<StreamSource> play)
+    /// <param name="play">Plays a channel, with the ones that can be switched to from the player.</param>
+    public ChannelsViewModel(Action<StreamSource, IReadOnlyList<StreamSource>> play)
     {
         RefreshCommand = new RelayCommand(async () => await LoadAsync());
         WatchCommand = new RelayCommand(parameter =>
         {
             if (parameter is StreamSource channel)
-                play(channel);
+                play(channel, InCountry);
+        });
+        WatchLastCommand = new RelayCommand(() =>
+        {
+            // It may be from another group than the one chosen now.
+            if (LastChannel is { } channel)
+                play(channel, Country == "" || channel.Group == Country ? InCountry : Channels);
         });
     }
 
     public ICommand RefreshCommand { get; }
     public ICommand WatchCommand { get; }
+    public ICommand WatchLastCommand { get; }
+
+    /// <summary>The channel watched last, if it is in the lists.</summary>
+    public StreamSource? LastChannel
+    {
+        get => _lastChannel;
+        private set
+        {
+            if (Set(ref _lastChannel, value))
+                Raise(nameof(HasLastChannel));
+        }
+    }
+
+    public bool HasLastChannel => LastChannel != null;
+
+    /// <summary>Notes the channel being watched, for opening it again later.</summary>
+    public void Remember(StreamSource channel)
+    {
+        LastChannel = channel;
+        Settings.LastChannel = (channel.Url, channel.Label);
+    }
+
+    private StreamSource? FindLastChannel()
+    {
+        var (url, label) = Settings.LastChannel;
+        return url == "" ? null
+            : Channels.FirstOrDefault(channel => channel.Url == url) ?? Channels.FirstOrDefault(channel => channel.Label == label);
+    }
 
     public IReadOnlyList<StreamSource> Channels
     {
@@ -50,6 +92,7 @@ public sealed class ChannelsViewModel : ObservableObject
 
             if (value.All(channel => channel.Group != Country))
                 _country = "";
+            LastChannel = FindLastChannel();
             Filter();
         }
     }
@@ -71,6 +114,18 @@ public sealed class ChannelsViewModel : ObservableObject
 
     public ChannelCountry? SelectedCountry => Countries.FirstOrDefault(country => country.Name == Country);
 
+    /// <summary>Narrows the list of groups by name. The channels on screen stay as they are.</summary>
+    public string GroupSearch
+    {
+        get => _groupSearch;
+        set
+        {
+            if (Set(ref _groupSearch, value))
+                ListGroups();
+        }
+    }
+
+    /// <summary>Finds channels by name, in the chosen group.</summary>
     public string Search
     {
         get => _search;
@@ -92,10 +147,10 @@ public sealed class ChannelsViewModel : ObservableObject
 
     private void Filter()
     {
-        var matching = Channels.Where(channel => ChannelFilter.Matches(channel, Search)).ToList();
-        ListGroups(matching);
+        _matching = Channels.Where(channel => ChannelFilter.Matches(channel.Label, Search)).ToList();
+        ListGroups();
 
-        var found = Country == "" ? matching : matching.Where(channel => channel.Group == Country).ToList();
+        var found = Country == "" ? _matching : _matching.Where(channel => channel.Group == Country).ToList();
         Shown = found;
         Summary = Channels.Count == 0 ? null
             : found.Count == 0 ? "No channels match."
@@ -104,20 +159,21 @@ public sealed class ChannelsViewModel : ObservableObject
             Summary += _failedLists == 1 ? " · 1 list didn't load" : $" · {_failedLists} lists didn't load";
     }
 
-    // Only the groups with something to show, counted by what matches. The chosen one stays, even at none.
-    private void ListGroups(IReadOnlyList<StreamSource> matching)
+    // Only the groups with a channel to show and a name that was searched for. The chosen one always stays.
+    private void ListGroups()
     {
-        var counts = matching.Where(channel => channel.Group != null)
+        var counts = _matching.Where(channel => channel.Group != null)
             .GroupBy(channel => channel.Group!)
             .ToDictionary(group => group.Key, group => group.Count());
         if (Country != "")
             counts.TryAdd(Country, 0);
 
-        var groups = counts.OrderBy(group => group.Key, StringComparer.CurrentCultureIgnoreCase)
+        var groups = counts.Where(group => group.Key == Country || ChannelFilter.Matches(group.Key, GroupSearch))
+            .OrderBy(group => group.Key, StringComparer.CurrentCultureIgnoreCase)
             .Select(group => new ChannelCountry(group.Key, $"{group.Key}  ({group.Value})"))
             .ToList();
         if (Channels.Any(channel => channel.Group != null))
-            groups.Insert(0, new ChannelCountry("", $"All  ({matching.Count})"));
+            groups.Insert(0, new ChannelCountry("", $"All  ({_matching.Count})"));
 
         Countries = groups;
         Raise(nameof(HasCountries));
