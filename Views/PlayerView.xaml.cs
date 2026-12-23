@@ -388,6 +388,13 @@ public partial class PlayerView : UserControl
         foreach (var device in devices)
             Add($"Send player as video to {device.Name}", () => MirrorToTv(device),
                 Casting.Mirroring && device.Address.Equals(Casting.Device?.Address));
+        if (devices.Count > 0)
+        {
+            menu.Items.Add(new Separator());
+            foreach (var (rate, name) in new[] { (0, "Auto"), (30, "30 fps"), (60, "60 fps") })
+                Add($"Video frame rate: {name}", () => ChooseFrameRate(rate), Casting.ChosenFrameRate == rate);
+        }
+
         if (Casting.Device != null)
             Add("Stop casting", StopCasting);
         if (menu.Items.Count > 0)
@@ -396,6 +403,17 @@ public partial class PlayerView : UserControl
             Process.Start(new ProcessStartInfo("ms-settings-connectabledevices:devicediscovery") { UseShellExecute = true }));
 
         menu.IsOpen = true;
+    }
+
+    private void ChooseFrameRate(int rate)
+    {
+        if (Casting.ChosenFrameRate == rate)
+            return;
+
+        Casting.ChosenFrameRate = rate;
+        // Video already being sent starts again at the new rate.
+        if (Casting.Mirroring && Casting.Device is { } tv)
+            MirrorToTv(tv);
     }
 
     private async void MirrorToTv(CastDevice tv)
@@ -421,6 +439,7 @@ public partial class PlayerView : UserControl
         // Fullscreen leaves only the player in the window.
         var shell = _viewModel.Shell;
         shell.IsFullscreen = true;
+        (window as MainWindow)?.FitFullscreenTo16By9();
         var result = await Casting.MirrorAsync(tv, new WindowInteropHelper(window).Handle, ffmpeg, _viewModel.Title);
         CastButton.IsEnabled = true;
         if (_closed)
@@ -433,7 +452,7 @@ public partial class PlayerView : UserControl
             shell.IsFullscreen = false;
         ShowNotice(result switch
         {
-            CastResult.Playing => $"Sending this player to {tv.Name}. Keep the window open; use Cast to stop. Picture and all PC sound travel unencrypted on your network.",
+            CastResult.Playing => $"Sending this player to {tv.Name} at {Casting.FrameRate} fps. Keep the window open; use Cast to stop. Picture and all PC sound travel unencrypted on your network.",
             CastResult.CaptureFailed => "FFmpeg couldn't capture the player. Details are in cast.log.",
             CastResult.Unreachable => $"{tv.Name} didn't answer. Check that it is on and on the same network.",
             CastResult.Untrusted => $"{tv.Name} couldn't prove it is a genuine Cast device, so nothing was sent to it.",
@@ -447,9 +466,14 @@ public partial class PlayerView : UserControl
         var mirrored = Casting.Mirroring;
         await Casting.StopAsync();
         ShowNotice(null);
-        // A mirrored player never stopped playing here.
-        if (!_closed && !mirrored)
+        if (_closed)
+            return;
+
+        // A mirrored player never stopped playing here; it only has to leave fullscreen.
+        if (!mirrored)
             Navigate();
+        else if (_viewModel != null)
+            _viewModel.Shell.IsFullscreen = false;
     }
 
     private void OnCastEnded() => Dispatcher.InvokeAsync(() =>

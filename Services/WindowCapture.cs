@@ -51,20 +51,27 @@ public sealed class WindowCapture : IDisposable
             .FirstOrDefault(File.Exists);
     }
 
+    /// <param name="mustKeepUp">Give up on an encoder that makes video slower than it is watched.</param>
     /// <returns>False if FFmpeg couldn't capture the window.</returns>
-    public async Task<bool> StartAsync(string ffmpeg, IntPtr window)
+    public async Task<bool> StartAsync(string ffmpeg, IntPtr window, int frameRate, bool mustKeepUp)
     {
         Directory.CreateDirectory(Folder);
 
         foreach (var encoder in Encoders)
         {
-            var process = Start(ffmpeg, window, encoder);
+            var process = Start(ffmpeg, window, encoder, frameRate);
 
             // Ready once there is enough for the TV to start on: three whole segments and the one being written.
             for (var waited = 0; waited < 150 && !process.HasExited && !_stop.IsCancellationRequested; waited++)
             {
                 if (Directory.GetFiles(Folder, "*.ts").Length >= 4 && File.Exists(Path.Combine(Folder, Playlist)))
                 {
+                    if (mustKeepUp && !KeptUp())
+                    {
+                        CastLog.Add($"{encoder} fell behind at {frameRate} fps");
+                        break;
+                    }
+
                     _encoder = process;
                     process.EnableRaisingEvents = true;
                     process.Exited += (_, _) =>
@@ -79,10 +86,18 @@ public sealed class WindowCapture : IDisposable
             }
 
             Kill(process);
+            // What it wrote mustn't count for the next one.
+            foreach (var file in Directory.GetFiles(Folder))
+                File.Delete(file);
         }
 
         return false;
     }
+
+    // The second and third segments hold 4 seconds of video, so should take about that long to make.
+    private bool KeptUp() =>
+        File.GetLastWriteTimeUtc(Path.Combine(Folder, "index2.ts"))
+        - File.GetLastWriteTimeUtc(Path.Combine(Folder, "index0.ts")) < TimeSpan.FromSeconds(4.5);
 
     public void Dispose()
     {
@@ -102,17 +117,19 @@ public sealed class WindowCapture : IDisposable
         }
     }
 
-    private Process Start(string ffmpeg, IntPtr window, string encoder)
+    private Process Start(string ffmpeg, IntPtr window, string encoder, int frameRate)
     {
-        var picture = $"gfxcapture=hwnd={window.ToInt64()}:max_framerate=30:capture_cursor=0:width=1920:height=1080" +
-                      ":resize_mode=scale_aspect,fps=30" +
+        // More frames need more bits for the same picture.
+        var bitrate = frameRate > 30 ? "12M" : "8M";
+        var picture = $"gfxcapture=hwnd={window.ToInt64()}:max_framerate={frameRate}:capture_cursor=0:width=1920:height=1080" +
+                      $":resize_mode=scale_aspect,fps={frameRate}" +
                       // Brought back from the graphics card: AMD's encoder refuses the captured frames as they are.
                       ",hwdownload,format=bgra,format=nv12";
 
         var arguments =
             $"-hide_banner -loglevel error -f f32le -ar {SystemSound.Rate} -ac {SystemSound.Channels} " +
             $"-thread_queue_size 512 -i pipe:0 -filter_complex \"{picture}[v]\" -map \"[v]\" -map 0:a " +
-            $"-c:v {encoder} -b:v 8M -maxrate 8M -bufsize 8M -g 60 -force_key_frames \"expr:gte(t,n_forced*2)\" -c:a aac -b:a 160k -af aresample=async=1 -shortest " +
+            $"-c:v {encoder} -b:v {bitrate} -maxrate {bitrate} -bufsize {bitrate} -g {frameRate * 2} -force_key_frames \"expr:gte(t,n_forced*2)\" -c:a aac -b:a 160k -af aresample=async=1 -shortest " +
             "-f hls -hls_time 2 -hls_list_size 6 -hls_flags delete_segments+independent_segments+omit_endlist " +
             $"\"{Path.Combine(Folder, Playlist)}\"";
 

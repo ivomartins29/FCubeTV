@@ -22,6 +22,45 @@ public static class Casting
     /// <summary>True while the TV is being sent the app's window rather than a stream.</summary>
     public static bool Mirroring => _capture != null;
 
+    /// <summary>The frame rate the viewer chose for mirroring: 30, 60, or 0 to pick by what works.</summary>
+    public static int ChosenFrameRate
+    {
+        get => _chosenFrameRate ??= ReadFrameRate();
+        set
+        {
+            _chosenFrameRate = value;
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(FrameRateFile)!);
+                File.WriteAllText(FrameRateFile, value.ToString());
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // It still applies until the app closes.
+            }
+        }
+    }
+
+    /// <summary>The frame rate being mirrored.</summary>
+    public static int FrameRate { get; private set; }
+
+    private static int? _chosenFrameRate;
+
+    private static readonly string FrameRateFile = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GameTime", "mirror-fps.txt");
+
+    private static int ReadFrameRate()
+    {
+        try
+        {
+            return int.TryParse(File.ReadAllText(FrameRateFile), out var rate) && rate is 30 or 60 ? rate : 0;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return 0;
+        }
+    }
+
     /// <summary>True while this PC passes the video to the TV, unencrypted, over the local network.</summary>
     public static bool ThroughThisPc => _relay != null;
 
@@ -99,24 +138,21 @@ public static class Casting
         try
         {
             await CloseAsync();
-            CastLog.Start($"mirror to {device.Name}");
+            var chosen = ChosenFrameRate;
+            CastLog.Start($"mirror to {device.Name}, frame rate: {(chosen == 0 ? "auto" : chosen)}");
 
-            var capture = new WindowCapture();
-            _capture = capture;
-            if (!await capture.StartAsync(ffmpeg, window))
+            // Auto tries 60 first, and settles for 30 if this PC or the TV can't manage it.
+            var result = CastResult.CaptureFailed;
+            foreach (var rate in chosen == 0 ? new[] { 60, 30 } : new[] { chosen })
             {
+                result = await MirrorAtAsync(device, window, ffmpeg, title, rate, chosen == 0 && rate == 60);
+                if (result == CastResult.Playing)
+                    break;
+
                 await CloseAsync();
-                return CastResult.CaptureFailed;
             }
 
-            capture.Ended += () => _ = EndMirrorAsync(capture);
-            await ConnectAsync(device);
-            _relay = new CastRelay(device.LocalAddress, device.Address, null, folder: capture.Folder);
-            if (await _session!.LoadAsync(_relay.FolderAddress(WindowCapture.Playlist), "application/x-mpegURL", title))
-                return CastResult.Playing;
-
-            await CloseAsync();
-            return CastResult.CannotPlay;
+            return result;
         }
         catch (AuthenticationException exception)
         {
@@ -135,6 +171,25 @@ public static class Casting
         {
             Busy.Release();
         }
+    }
+
+    private static async Task<CastResult> MirrorAtAsync(
+        CastDevice device, IntPtr window, string ffmpeg, string title, int frameRate, bool mustKeepUp)
+    {
+        CastLog.Add($"capturing at {frameRate} fps");
+        var capture = new WindowCapture();
+        _capture = capture;
+        if (!await capture.StartAsync(ffmpeg, window, frameRate, mustKeepUp))
+            return CastResult.CaptureFailed;
+
+        capture.Ended += () => _ = EndMirrorAsync(capture);
+        await ConnectAsync(device);
+        _relay = new CastRelay(device.LocalAddress, device.Address, null, folder: capture.Folder);
+        if (!await _session!.LoadAsync(_relay.FolderAddress(WindowCapture.Playlist), "application/x-mpegURL", title))
+            return CastResult.CannotPlay;
+
+        FrameRate = frameRate;
+        return CastResult.Playing;
     }
 
     private static async Task<CastResult> RefuseAsync(AuthenticationException exception)
