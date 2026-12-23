@@ -251,7 +251,7 @@ public static partial class ScheduleService
                 var sources = group
                     .Select(e => e.Url)
                     .Distinct()
-                    .Select(url => new StreamSource(Label(url, languages), url))
+                    .Select(url => new StreamSource(Named(Label(url, languages), url), url))
                     .ToList();
 
                 return new Game(group.Key.Time, title, competition, sources);

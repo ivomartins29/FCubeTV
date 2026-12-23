@@ -11,7 +11,7 @@ A Windows (WPF) app that reads a TV programme schedule of sports games and lists
 
 ## Schedule source
 
-The app ships without a schedule address. Set one on the **Source** screen in the sidebar. It must be an `https://` address, either of a text file in the format the app parses or of a web page that loads such a file, and it is saved in `%APPDATA%\GameTime\source.txt`. You are responsible for the source you use.
+The app ships without a schedule address. Set one on the **Source** screen in the sidebar. It must be an `https://` address, either of a text file in the format the app parses or of a web page that loads such a file, and it is saved in `%APPDATA%\GameTime\source.txt`. Streams in it with `http://` addresses are marked **http**: they are unencrypted. You are responsible for the source you use.
 
 Each address on the **Source** screen can be given a name, and has a switch: one that is off stays saved but isn't used. A stream's name is shown as its title in the player. **Games**, **24/7 Channels** and **Play link** appear in the sidebar only when their address is set and switched on.
 

@@ -60,10 +60,10 @@ public sealed class WindowCapture : IDisposable
         {
             var process = Start(ffmpeg, window, encoder);
 
-            // Ready once there is enough for the TV to start on.
-            for (var waited = 0; waited < 100 && !process.HasExited && !_stop.IsCancellationRequested; waited++)
+            // Ready once there is enough for the TV to start on: three whole segments and the one being written.
+            for (var waited = 0; waited < 150 && !process.HasExited && !_stop.IsCancellationRequested; waited++)
             {
-                if (Directory.GetFiles(Folder, "*.ts").Length >= 3 && File.Exists(Path.Combine(Folder, Playlist)))
+                if (Directory.GetFiles(Folder, "*.ts").Length >= 4 && File.Exists(Path.Combine(Folder, Playlist)))
                 {
                     _encoder = process;
                     process.EnableRaisingEvents = true;
@@ -112,8 +112,8 @@ public sealed class WindowCapture : IDisposable
         var arguments =
             $"-hide_banner -loglevel error -f f32le -ar {SystemSound.Rate} -ac {SystemSound.Channels} " +
             $"-thread_queue_size 512 -i pipe:0 -filter_complex \"{picture}[v]\" -map \"[v]\" -map 0:a " +
-            $"-c:v {encoder} -b:v 8M -maxrate 8M -bufsize 8M -g 30 -force_key_frames \"expr:gte(t,n_forced*1)\" -c:a aac -b:a 160k -af aresample=async=1 -shortest " +
-            "-f hls -hls_time 1 -hls_list_size 6 -hls_flags delete_segments+independent_segments+omit_endlist " +
+            $"-c:v {encoder} -b:v 8M -maxrate 8M -bufsize 8M -g 60 -force_key_frames \"expr:gte(t,n_forced*2)\" -c:a aac -b:a 160k -af aresample=async=1 -shortest " +
+            "-f hls -hls_time 2 -hls_list_size 6 -hls_flags delete_segments+independent_segments+omit_endlist " +
             $"\"{Path.Combine(Folder, Playlist)}\"";
 
         var process = Process.Start(new ProcessStartInfo(ffmpeg, arguments)
