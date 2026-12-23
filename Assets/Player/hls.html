@@ -44,13 +44,18 @@
     if (!source.startsWith('https://')) {
         show('No stream address was given.');
     } else if (new URLSearchParams(location.search).get('type') === 'dash') {
-        load('https://cdn.jsdelivr.net/npm/dashjs@5.3.0/dist/modern/umd/dash.all.min.js', playDash);
+        load('https://cdn.jsdelivr.net/npm/dashjs@5.3.0/dist/modern/umd/dash.all.min.js',
+            'sha384-zJdwI0qToBQJPUcEHqnveWGDxsPJoRq2tZW+SlOnDIWJHSaTxGGWj511YXK2U1li', playDash);
     } else {
-        load('https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js', playHls);
+        load('https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js',
+            'sha384-OYXwUsBNRex9vwWB4Qxhv5BJQXmysScivKT6Q/AC3xiCOcczxtUcVMrTZ4DbM7M2', playHls);
     }
 
-    function load(library, play) {
+    // The browser refuses a library that isn't exactly the pinned file. A new version needs a new hash.
+    function load(library, hash, play) {
         const script = document.createElement('script');
+        script.integrity = hash;
+        script.crossOrigin = 'anonymous';
         script.src = library;
         script.onload = play;
         script.onerror = () => show("The player couldn't load. Check your connection and reload.");

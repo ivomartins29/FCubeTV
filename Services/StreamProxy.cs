@@ -108,7 +108,9 @@ public static partial class StreamProxy
             return environment.CreateWebResourceResponse(body, (int)response.StatusCode,
                 response.ReasonPhrase is { Length: > 0 } reason ? reason : "OK", reply);
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or IOException)
+        // UriFormatException: a playlist can name an address that isn't one.
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or IOException
+                                              or UriFormatException)
         {
             return environment.CreateWebResourceResponse(null, 502, "Bad Gateway", cors);
         }

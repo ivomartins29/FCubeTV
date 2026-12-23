@@ -54,7 +54,7 @@ Failed downloads and streams are retried automatically, and a stream that stays 
 
 ## Run it with Visual Studio
 
-1. Open `FCubeTV.csproj` in Visual Studio 2022 with the **.NET desktop development** workload.
+1. Open `WPFWebApp.sln` in Visual Studio 2026 (the first version that supports .NET 10) with the **.NET desktop development** workload.
 2. Press **F5** (or **Debug > Start Debugging**).
 
 ## Run it from the command line
@@ -85,10 +85,27 @@ With [Inno Setup 6](https://jrsoftware.org/isinfo.php) installed (`winget instal
 powershell -ExecutionPolicy Bypass -File installer\build.ps1 -Version 1.1.0
 ```
 
-This writes `installer\Output\FCubeTV-Setup-1.1.0.exe`. It installs for the current user without administrator rights and includes the .NET runtime. Raise `-Version` for each new release. Uninstalling keeps your settings in `%APPDATA%\FCubeTV`. Installing over a version from when the app was called GameTime replaces it, and its settings are moved to the new folder on the first start.
+This writes `installer\Output\FCubeTV-Setup-1.1.0.exe`. It isn't code-signed, so Windows SmartScreen may warn when it is run. It installs for the current user without administrator rights and includes the .NET runtime. Raise `-Version` for each new release. Uninstalling keeps your settings in `%APPDATA%\FCubeTV`. Installing over a version from when the app was called GameTime replaces it, and its settings are moved to the new folder on the first start.
+
+## Privacy
+
+FCube TV has no accounts, analytics or telemetry of its own. It connects to the addresses you add and whatever they lead to, to jsDelivr for the player libraries, and to Cast devices on your network. The WebView2 browser it uses is Microsoft's and follows [Microsoft's own data settings](https://learn.microsoft.com/microsoft-edge/webview2/concepts/data-privacy).
+
+Settings, browser data and `cast.log` stay in `%APPDATA%\FCubeTV`. The log names your TV and the servers you cast from, so look through it before you share it.
+
+## Content
+
+This project hosts, supplies and recommends no streams, channel lists or schedules. Use it only with content you have the right to watch.
+
+## Contributing
+
+Bug reports and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as [SECURITY.md](SECURITY.md) describes. Third-party components are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+## License
+
+FCube TV is released under the [MIT License](LICENSE).
 
 ## Notes
 
-- `WPFWebApp.sln` also lists a `SetupApp` installer project (`..\SetupApp\SetupApp.vdproj`) that is not included in this repository. Open or build `FCubeTV.csproj` directly instead of the solution.
 - Game pages open in WebView2 and keep their data in `%APPDATA%\FCubeTV`.
 - The icon is drawn in `Assets\icon.svg`. `icon.png` and `icon.ico` (16 to 256 pixels) are made from it, so update all three together.

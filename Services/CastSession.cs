@@ -326,7 +326,8 @@ public sealed class CastSession : IDisposable
             }
         }
         catch (Exception exception) when (exception is IOException or ObjectDisposedException or OperationCanceledException
-                                              or JsonException or IndexOutOfRangeException or ArgumentException)
+                                              or JsonException or IndexOutOfRangeException or ArgumentException
+                                              or KeyNotFoundException or InvalidOperationException)
         {
             End();
         }
@@ -350,7 +351,8 @@ public sealed class CastSession : IDisposable
             return;
         }
 
-        CastLog.Add($"tv: {message.Payload[..Math.Min(message.Payload.Length, 300)]}");
+        var logged = CastLog.WithoutQueries(message.Payload);
+        CastLog.Add($"tv: {logged[..Math.Min(logged.Length, 300)]}");
 
         lock (_waiting)
         {

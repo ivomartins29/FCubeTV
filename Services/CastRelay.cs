@@ -167,7 +167,7 @@ public sealed class CastRelay : IDisposable
             else if (LocalFile(request[1]) is { } file)
                 await SendFileAsync(stream, file, method == "HEAD", limit.Token);
             else if (Target(request[1]) is not { } url)
-                {
+            {
                 CastLog.Add("relay: refused a request it did not sign");
                 await HeadAsync(stream, "404 Not Found", null, 0, null, limit.Token);
             }

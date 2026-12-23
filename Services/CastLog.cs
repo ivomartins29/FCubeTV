@@ -1,10 +1,11 @@
 using System;
 using System.IO;
+using System.Text.RegularExpressions;
 
 namespace WPFWebApp.Services;
 
 /// <summary>What happened during the last cast, in %APPDATA%\FCubeTV\cast.log, for finding out why one failed.</summary>
-public static class CastLog
+public static partial class CastLog
 {
     private const int MaxLines = 400;
 
@@ -24,6 +25,12 @@ public static class CastLog
     /// <summary>An address without its query, which may carry an access token.</summary>
     public static string Short(string url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri.GetLeftPart(UriPartial.Path) : "(not an address)";
+
+    /// <summary>The same for every address inside a longer text, such as a message from the TV.</summary>
+    public static string WithoutQueries(string text) => QueryRegex().Replace(text, "$1");
+
+    [GeneratedRegex(@"(https?:[^""?\s]*)\?[^""\s]*", RegexOptions.IgnoreCase)]
+    private static partial Regex QueryRegex();
 
     private static void Write(string line, bool fresh)
     {

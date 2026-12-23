@@ -40,6 +40,8 @@ Type: files; Name: "{autodesktop}\GameTime.lnk"
 
 [Files]
 Source: "publish\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\FCube TV"; Filename: "{app}\FCubeTV.exe"
