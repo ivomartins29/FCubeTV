@@ -45,6 +45,8 @@ public partial class ChannelsView : UserControl
         ShowRows();
         // Another list starts at its top.
         (Rows.Template.FindName("Scroller", Rows) as ScrollViewer)?.ScrollToTop();
+        if (_viewModel?.SelectedCountry is { } group)
+            Groups.ScrollIntoView(group);
     }
 
     private void Rows_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -91,6 +93,14 @@ public partial class ChannelsView : UserControl
         }
 
         return tiles;
+    }
+
+    // Not a two-way binding: the list clears its selection when its groups are replaced, and a binding that reports
+    // this back then ignores the group that should be highlighted instead.
+    private void Group_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_viewModel != null && e.AddedItems is [ChannelCountry group])
+            _viewModel.Country = group.Name;
     }
 
     private void Tile_Click(object sender, RoutedEventArgs e)

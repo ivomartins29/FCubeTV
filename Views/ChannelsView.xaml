@@ -28,9 +28,9 @@
 
         <Grid Grid.Row="1">
             <DockPanel>
-            <ListBox DockPanel.Dock="Left" Width="230" Margin="0,0,16,0" Background="Transparent" BorderThickness="0"
+            <ListBox x:Name="Groups" DockPanel.Dock="Left" Width="230" Margin="0,0,16,0" Background="Transparent" BorderThickness="0"
                      ItemsSource="{Binding Countries}" DisplayMemberPath="Label"
-                     SelectedValuePath="Name" SelectedValue="{Binding Country}"
+                     SelectedItem="{Binding SelectedCountry, Mode=OneWay}" SelectionChanged="Group_SelectionChanged"
                      ItemContainerStyle="{StaticResource ChipItem}" AutomationProperties.Name="Group"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      Visibility="{Binding HasCountries, Converter={StaticResource Visible}}"/>

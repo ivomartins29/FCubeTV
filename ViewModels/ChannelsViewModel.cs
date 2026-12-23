@@ -58,16 +58,18 @@ public sealed class ChannelsViewModel : ObservableObject
 
     public bool HasCountries => Countries.Count > 0;
 
+    /// <summary>The chosen group's name, or "" for all channels.</summary>
     public string Country
     {
         get => _country;
         set
         {
-            // The list clears its selection while its items are being replaced.
-            if (value != null && Set(ref _country, value))
+            if (Set(ref _country, value))
                 Filter();
         }
     }
+
+    public ChannelCountry? SelectedCountry => Countries.FirstOrDefault(country => country.Name == Country);
 
     public string Search
     {
@@ -120,7 +122,7 @@ public sealed class ChannelsViewModel : ObservableObject
         Countries = groups;
         Raise(nameof(HasCountries));
         // Replacing the items drops the list's highlight.
-        Raise(nameof(Country));
+        Raise(nameof(SelectedCountry));
     }
 
     public bool IsLoading { get => _isLoading; private set => Set(ref _isLoading, value); }
