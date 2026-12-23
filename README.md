@@ -4,6 +4,8 @@
 
 A Windows player for your own HLS and DASH streams, channel lists and programme schedules, which can also send them to a TV.
 
+**[Download the latest version](https://github.com/ivomartins29/FCubeTV/releases/latest)** for 64-bit Windows 10 or 11. The installer isn't code-signed, so Windows SmartScreen may show a warning.
+
 - **24/7 Channels**: shows channels from your own lists or M3U playlists, with groups, and a search for each.
 - **Play link**: plays saved HLS and DASH stream addresses.
 - **Cast**: sends a stream, or a live video of the player, to a TV with Chromecast built-in.
