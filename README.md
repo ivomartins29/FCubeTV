@@ -68,6 +68,16 @@ dotnet build GameTime.csproj -c Release
 
 The executable is written to `bin\Release\net10.0-windows\`.
 
+## Build the installer
+
+With [Inno Setup 6](https://jrsoftware.org/isinfo.php) installed (`winget install JRSoftware.InnoSetup`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\build.ps1 -Version 1.0.0
+```
+
+This writes `installer\Output\GameTime-Setup-1.0.0.exe`. It installs for the current user without administrator rights and includes the .NET runtime. Raise `-Version` for each new release. Uninstalling keeps your settings in `%APPDATA%\GameTime`.
+
 ## Notes
 
 - `WPFWebApp.sln` also lists a `SetupApp` installer project (`..\SetupApp\SetupApp.vdproj`) that is not included in this repository. Open or build `GameTime.csproj` directly instead of the solution.
