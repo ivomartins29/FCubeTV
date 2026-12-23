@@ -9,7 +9,7 @@ using WPFWebApp.Models;
 
 namespace WPFWebApp.Services;
 
-public enum CastResult { Playing, NotAStream, CannotPlay, Unreachable, CaptureFailed }
+public enum CastResult { Playing, NotAStream, CannotPlay, Unreachable, CaptureFailed, Untrusted }
 
 /// <summary>What the app is playing on a TV. It carries on while the viewer moves around the app.</summary>
 public static class Casting
@@ -21,6 +21,9 @@ public static class Casting
 
     /// <summary>True while the TV is being sent the app's window rather than a stream.</summary>
     public static bool Mirroring => _capture != null;
+
+    /// <summary>True while this PC passes the video to the TV, unencrypted, over the local network.</summary>
+    public static bool ThroughThisPc => _relay != null;
 
     /// <summary>The TV being played to, or null.</summary>
     public static CastDevice? Device { get; private set; }
@@ -59,7 +62,7 @@ public static class Casting
             else if (_session != null)
             {
                 _relay?.Dispose();
-                _relay = new CastRelay(device.LocalAddress, source.Headers);
+                _relay = new CastRelay(device.LocalAddress, device.Address, source.Headers, source.Url);
                 CastLog.Add("trying through this PC");
                 var relayed = kind == StreamKind.Dash ? _relay.AddressInFolder(address) : _relay.AddressFor(address);
                 playing = await _session.LoadAsync(relayed, type, title);
@@ -71,7 +74,11 @@ public static class Casting
             await CloseAsync();
             return CastResult.CannotPlay;
         }
-        catch (Exception exception) when (exception is IOException or SocketException or AuthenticationException
+        catch (AuthenticationException exception)
+        {
+            return await RefuseAsync(exception);
+        }
+        catch (Exception exception) when (exception is IOException or SocketException
                                               or TimeoutException or OperationCanceledException or JsonException
                                               or ObjectDisposedException)
         {
@@ -104,14 +111,18 @@ public static class Casting
 
             capture.Ended += () => _ = EndMirrorAsync(capture);
             await ConnectAsync(device);
-            _relay = new CastRelay(device.LocalAddress, null, capture.Folder);
+            _relay = new CastRelay(device.LocalAddress, device.Address, null, folder: capture.Folder);
             if (await _session!.LoadAsync(_relay.FolderAddress(WindowCapture.Playlist), "application/x-mpegURL", title))
                 return CastResult.Playing;
 
             await CloseAsync();
             return CastResult.CannotPlay;
         }
-        catch (Exception exception) when (exception is IOException or SocketException or AuthenticationException
+        catch (AuthenticationException exception)
+        {
+            return await RefuseAsync(exception);
+        }
+        catch (Exception exception) when (exception is IOException or SocketException
                                               or TimeoutException or OperationCanceledException or JsonException
                                               or ObjectDisposedException or System.ComponentModel.Win32Exception
                                               or UnauthorizedAccessException)
@@ -124,6 +135,13 @@ public static class Casting
         {
             Busy.Release();
         }
+    }
+
+    private static async Task<CastResult> RefuseAsync(AuthenticationException exception)
+    {
+        CastLog.Add($"not trusted: {exception.Message}");
+        await CloseAsync();
+        return CastResult.Untrusted;
     }
 
     /// <summary>For when the app closes: the encoder is a separate program and has to be stopped.</summary>

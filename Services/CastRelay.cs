@@ -14,16 +14,12 @@ namespace WPFWebApp.Services;
 
 /// <summary>
 /// A small web server on the local network for streams the TV can't fetch itself: those that need
-/// request headers or use http://. It only answers addresses it signed, so it is not an open proxy.
+/// request headers or use http://. It only answers the chosen TV, and only addresses it signed, so it is
+/// not an open proxy. The traffic itself is not encrypted: Cast devices only accept public certificates.
 /// </summary>
 public sealed class CastRelay : IDisposable
 {
-    private static readonly HttpClient Client = new(new SocketsHttpHandler
-    {
-        AutomaticDecompression = DecompressionMethods.All,
-        ConnectTimeout = TimeSpan.FromSeconds(5),
-        PooledConnectionLifetime = TimeSpan.FromMinutes(5)
-    })
+    private static readonly HttpClient Client = new(NetGuard.Handler())
     { Timeout = TimeSpan.FromSeconds(20) };
 
     private readonly byte[] _key = RandomNumberGenerator.GetBytes(32);
@@ -32,10 +28,17 @@ public sealed class CastRelay : IDisposable
     private readonly CancellationTokenSource _closed = new();
     private readonly string _root;
     private readonly string? _folder;
+    private readonly IPAddress _tv;
+    private readonly string _chosen;
 
+    /// <param name="tv">The only address that is answered.</param>
+    /// <param name="chosen">The stream the viewer picked, whose server may be on the home network.</param>
     /// <param name="folder">A folder of HLS files to serve at <see cref="FolderAddress"/>.</param>
-    public CastRelay(IPAddress local, IReadOnlyDictionary<string, string>? headers, string? folder = null)
+    public CastRelay(IPAddress local, IPAddress tv, IReadOnlyDictionary<string, string>? headers,
+        string chosen = "", string? folder = null)
     {
+        _tv = tv;
+        _chosen = chosen;
         _headers = headers;
         _folder = folder;
         _listener = new TcpListener(local, 0);
@@ -60,10 +63,21 @@ public sealed class CastRelay : IDisposable
     // Like AddressFor, but signs only the folder, so names added to it (DASH segments) still work. For manifests.
     public string AddressInFolder(string url)
     {
-        var end = url.Split('?')[0].LastIndexOf('/') + 1;
+        var path = url.Split('?', '#')[0];
+        var end = path.LastIndexOf('/') + 1;
+        // A bare server name: the folder is its root, never just "https://".
+        if (end <= path.IndexOf("://", StringComparison.Ordinal) + 3)
+        {
+            url = url.Insert(path.Length, "/");
+            end = path.Length + 1;
+        }
+
         var encoded = Encode(url[..end]);
-        return $"{_root}/{Sign(encoded)}/{encoded}/{url[end..]}";
+        return $"{_root}/{Sign(Folder + encoded)}/{encoded}/{url[end..]}";
     }
+
+    // Signed along with a folder, so the signature of a single address can't be extended.
+    private const string Folder = "folder:";
 
     public void Dispose()
     {
@@ -84,16 +98,25 @@ public sealed class CastRelay : IDisposable
         if (parts.Length < 3)
             return null;
 
-        var encoded = parts[2].Split('.')[0];
-        if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(Sign(encoded)), Encoding.ASCII.GetBytes(parts[1])))
+        var folder = parts.Length > 3;
+        var encoded = folder ? parts[2] : parts[2].Split('.')[0];
+        var expected = Sign(folder ? Folder + encoded : encoded);
+        if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expected), Encoding.ASCII.GetBytes(parts[1])))
             return null;
 
         var base64 = encoded.Replace('-', '+').Replace('_', '/');
         var url = Encoding.UTF8.GetString(Convert.FromBase64String(base64.PadRight((base64.Length + 3) / 4 * 4, '=')));
-        // A folder was signed: the rest of the path names a file inside it.
-        if (parts.Length > 3)
-            url += string.Join('/', parts[3..]) + (query < 0 ? "" : path[query..]);
-        return Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" ? url : null;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var signed) || signed.Scheme is not ("http" or "https"))
+            return null;
+        if (!folder)
+            return url;
+
+        // The rest of the path names a file inside the signed folder, and may not climb out of it.
+        url += string.Join('/', parts[3..]) + (query < 0 ? "" : path[query..]);
+        return Uri.TryCreate(url, UriKind.Absolute, out var uri)
+               && uri.AbsoluteUri.StartsWith(signed.AbsoluteUri, StringComparison.Ordinal)
+            ? url
+            : null;
     }
 
     private async Task AcceptAsync()
@@ -113,6 +136,13 @@ public sealed class CastRelay : IDisposable
     private async Task ServeAsync(TcpClient connection)
     {
         using var _ = connection;
+        var caller = (connection.Client.RemoteEndPoint as IPEndPoint)?.Address;
+        if (caller == null || !caller.Equals(_tv))
+        {
+            CastLog.Add($"relay: refused a connection from {caller}");
+            return;
+        }
+
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(_closed.Token);
         limit.CancelAfter(TimeSpan.FromMinutes(2));
 
@@ -178,6 +208,7 @@ public sealed class CastRelay : IDisposable
     private async Task ForwardAsync(Stream to, string url, string? range, bool headOnly, CancellationToken token)
     {
         using var message = new HttpRequestMessage(HttpMethod.Get, url);
+        NetGuard.Allow(message, _chosen);
         foreach (var (name, value) in _headers ?? new Dictionary<string, string>())
             message.Headers.TryAddWithoutValidation(name, value);
         if (range != null)

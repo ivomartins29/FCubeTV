@@ -104,6 +104,8 @@ public partial class PlayerView : UserControl
 
     private readonly HashSet<StreamSource> _failed = new();
     private PlayerViewModel? _viewModel;
+    // The player page the app itself opened; only that one may fetch through the app.
+    private string? _playerPage;
     private bool _closed;
     private bool _switching;
     private bool _waitingForNetwork;
@@ -308,7 +310,7 @@ public partial class PlayerView : UserControl
         }
 
         if (kind != StreamKind.Page)
-            Browser.CoreWebView2.Navigate(HlsLink.PageFor(address, kind));
+            Browser.CoreWebView2.Navigate(_playerPage = HlsLink.PageFor(address, kind));
         else if (HlsLink.IsPlain(address))
             ShowMessage("This unencrypted link isn't a stream the player can use, or it isn't answering.");
         else
@@ -330,7 +332,8 @@ public partial class PlayerView : UserControl
         {
             _onTv = true;
             ShowNotice(null);
-            ShowMessage($"Playing on {tv.Name}. Use the Cast button to stop.");
+            ShowMessage($"Playing on {tv.Name}. Use the Cast button to stop."
+                + (Casting.ThroughThisPc ? "\nIt goes through this PC unencrypted, so others on your network could watch." : ""));
             // Unloads the local player, so the stream isn't downloaded twice.
             Browser.CoreWebView2.Navigate($"https://{HlsLink.Host}/hls.html");
             return;
@@ -345,6 +348,7 @@ public partial class PlayerView : UserControl
         {
             CastResult.NotAStream => "This source is a web page, so it can't be sent to the TV. Use Cast › Mirror this screen instead.",
             CastResult.Unreachable => $"{tv.Name} didn't answer. Check that it is on and on the same network.",
+            CastResult.Untrusted => $"{tv.Name} couldn't prove it is a genuine Cast device, so nothing was sent to it.",
             _ => $"{tv.Name} couldn't play this stream. If Windows asked about the firewall, allow GameTime and try again."
         });
 
@@ -429,9 +433,10 @@ public partial class PlayerView : UserControl
             shell.IsFullscreen = false;
         ShowNotice(result switch
         {
-            CastResult.Playing => $"Sending this player to {tv.Name}. Keep the window open; use Cast to stop.",
+            CastResult.Playing => $"Sending this player to {tv.Name}. Keep the window open; use Cast to stop. Picture and all PC sound travel unencrypted on your network.",
             CastResult.CaptureFailed => "FFmpeg couldn't capture the player. Details are in cast.log.",
             CastResult.Unreachable => $"{tv.Name} didn't answer. Check that it is on and on the same network.",
+            CastResult.Untrusted => $"{tv.Name} couldn't prove it is a genuine Cast device, so nothing was sent to it.",
             _ => $"{tv.Name} couldn't play the video. If Windows asked about the firewall, allow GameTime and try again."
         });
     }
@@ -592,15 +597,18 @@ public partial class PlayerView : UserControl
         var headers = _viewModel.Selected.Headers;
         // Other sites' pages must not be able to reach http servers through the app.
         var plain = HlsLink.Unwrap(e.Request.Uri) != null;
-        if (!Browser.CoreWebView2.Source.StartsWith($"https://{HlsLink.Host}/", StringComparison.Ordinal)
-            || (!plain && headers == null))
+        if (!IsPlayerPage(Browser.CoreWebView2.Source) || (!plain && headers == null))
             return;
 
         using var deferral = e.GetDeferral();
         var environment = await PrepareAsync();
-        if (await StreamProxy.FetchAsync(environment, e.Request, headers) is { } response)
+        if (await StreamProxy.FetchAsync(environment, e.Request, headers, _viewModel.Selected.Url) is { } response)
             e.Response = response;
     }
+
+    // Compared unescaped, since the browser may write the same address differently.
+    private bool IsPlayerPage(string url) =>
+        _playerPage != null && Uri.UnescapeDataString(url) == Uri.UnescapeDataString(_playerPage);
 
     private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
     {

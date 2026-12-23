@@ -17,12 +17,7 @@ namespace WPFWebApp.Services;
 /// </summary>
 public static partial class StreamProxy
 {
-    private static readonly HttpClient Client = new(new SocketsHttpHandler
-    {
-        AutomaticDecompression = DecompressionMethods.All,
-        ConnectTimeout = TimeSpan.FromSeconds(5),
-        PooledConnectionLifetime = TimeSpan.FromMinutes(5)
-    })
+    private static readonly HttpClient Client = new(NetGuard.Handler())
     { Timeout = TimeSpan.FromSeconds(20), MaxResponseContentBufferSize = 64 * 1024 * 1024 };
 
     /// <summary>What an address without a telling extension serves, and where it ends up after redirects.</summary>
@@ -32,7 +27,7 @@ public static partial class StreamProxy
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-            using var message = Request(url, headers);
+            using var message = Request(url, headers, url);
             using var response = await Client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
             if (!response.IsSuccessStatusCode)
                 return (StreamKind.Page, url);
@@ -63,19 +58,22 @@ public static partial class StreamProxy
         }
     }
 
-    private static HttpRequestMessage Request(string url, IReadOnlyDictionary<string, string>? headers)
+    private static HttpRequestMessage Request(string url, IReadOnlyDictionary<string, string>? headers, string chosen)
     {
         var message = new HttpRequestMessage(HttpMethod.Get, url);
+        NetGuard.Allow(message, chosen);
         foreach (var (name, value) in headers ?? new Dictionary<string, string>())
             message.Headers.TryAddWithoutValidation(name, value);
         return message;
     }
 
+    /// <param name="chosen">The stream the viewer picked, whose server may be on the home network.</param>
     /// <returns>The answer for the player, or null to let the browser make the request itself.</returns>
     public static async Task<CoreWebView2WebResourceResponse?> FetchAsync(
         CoreWebView2Environment environment,
         CoreWebView2WebResourceRequest request,
-        IReadOnlyDictionary<string, string>? headers)
+        IReadOnlyDictionary<string, string>? headers,
+        string chosen)
     {
         var plain = HlsLink.Unwrap(request.Uri);
         const string cors = "Access-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: *";
@@ -87,7 +85,7 @@ public static partial class StreamProxy
 
         try
         {
-            using var message = Request(plain ?? request.Uri, headers);
+            using var message = Request(plain ?? request.Uri, headers, chosen);
             if (request.Headers.Contains("Range"))
                 message.Headers.TryAddWithoutValidation("Range", request.Headers.GetHeader("Range"));
 

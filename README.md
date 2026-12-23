@@ -33,9 +33,9 @@ An address in a list without `.m3u8` or `.mpd` is checked when opened, and uses 
 
 ## Cast to a TV
 
-The **Cast** button in the player sends the stream to a TV with Chromecast built-in (Google Cast) on the same network; the TV fetches and plays it itself. It works with direct HLS and DASH streams. Sources that open as web pages can't be cast: use **Cast > Mirror this screen**, which opens the Windows wireless display panel.
+The **Cast** button in the player sends the stream to a TV with Chromecast built-in (Google Cast) on the same network; the TV fetches and plays it itself. It works with direct HLS and DASH streams. A stream the TV can't fetch itself (it needs request headers or uses http://) goes through this PC **without encryption**, so others on your network could watch it. Sources that open as web pages can't be cast: use **Cast > Mirror this screen**, which opens the Windows wireless display panel.
 
-**Cast > Send player as video** sends the TV a live video of the player, so it also works for web pages. It needs [FFmpeg](https://ffmpeg.org) 8 or newer (`winget install Gyan.FFmpeg.Essentials`), adds a few seconds of delay, takes all of the PC's sound, and needs the window left open. DRM-protected video is likely to be black.
+**Cast > Send player as video** sends the TV a live video of the player, so it also works for web pages. It needs [FFmpeg](https://ffmpeg.org) 8 or newer (`winget install Gyan.FFmpeg.Essentials`), adds a few seconds of delay, takes all of the PC's sound, sends both to the TV **without encryption**, and needs the window left open. DRM-protected video is likely to be black.
 
 Streams the TV can't fetch itself (because the server wants request headers, or they use `http://`) are relayed through this PC, so keep the app open and allow it through Windows Firewall when asked (tick **Public** too if Windows lists your network as public).
 
