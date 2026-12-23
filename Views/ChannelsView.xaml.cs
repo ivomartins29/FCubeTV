@@ -92,22 +92,33 @@ public partial class ChannelsView : UserControl
 
     private void ApplySize()
     {
-        const double sides = 26; // a tile's padding and border
-        const double labelGap = 12;
-
         var size = Sizes[_size];
-        Resources["TileWidth"] = size.Width;
         Resources["TileHeight"] = size.Height;
         Resources["LogoWidth"] = size.LogoWidth;
         Resources["LogoHeight"] = size.LogoHeight;
         Resources["PlaySize"] = size.IsCard ? 24.0 : 12.0;
         Resources["LabelSize"] = size.LabelSize;
-        Resources["LabelWidth"] = size.Width - sides - (size.IsCard ? 0 : size.LogoWidth + labelGap);
         Resources["Tile"] = Resources[size.IsCard ? "CardTile" : "RowTile"];
+        FitTile(Rows.ActualWidth);
+    }
+
+    // Where not even one tile fits, it is made narrower rather than cut off.
+    private void FitTile(double available)
+    {
+        const double sides = 26; // a tile's padding and border
+        const double labelGap = 12;
+
+        var size = Sizes[_size];
+        var beside = sides + (size.IsCard ? 0 : size.LogoWidth + labelGap);
+        var room = available - ScrollBarWidth - Gap;
+        var width = room > beside ? Math.Min(size.Width, room) : size.Width;
+        Resources["TileWidth"] = width;
+        Resources["LabelWidth"] = width - beside;
     }
 
     private void Rows_SizeChanged(object sender, SizeChangedEventArgs e)
     {
+        FitTile(e.NewSize.Width);
         var columns = ColumnsIn(e.NewSize.Width);
         if (columns != _columns)
             Rearrange(columns, FirstInView());
