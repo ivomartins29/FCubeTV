@@ -92,6 +92,23 @@
                             Command="{Binding SaveCommand}"/>
                 </StackPanel>
             </Border>
+
+            <Border Margin="0,16,0,0" Padding="24" CornerRadius="12" Width="600" Background="{StaticResource Surface}"
+                    BorderBrush="{StaticResource Line}" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock Text="About" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                    <TextBlock x:Name="Version"/>
+                    <TextBlock Text="© 2023-2026 Ivo Martins. Free and open source under the MIT License, without warranty."
+                               Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,14"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="GitHub" Click="Link_Click" Tag="https://github.com/ivomartins29/FCubeTV"/>
+                        <Button Content="License" Click="Link_Click" Margin="8,0,0,0"
+                                Tag="https://github.com/ivomartins29/FCubeTV/blob/master/LICENSE"/>
+                        <Button Content="Third-party notices" Click="Link_Click" Margin="8,0,0,0"
+                                Tag="https://github.com/ivomartins29/FCubeTV/blob/master/THIRD-PARTY-NOTICES.txt"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

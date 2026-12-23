@@ -2,7 +2,7 @@
 
 ## Issues
 
-Say which version of FCube TV and Windows you use, what you did, and what happened instead of what you expected. For casting problems, `%APPDATA%\FCubeTV\cast.log` helps; it names your TV and the servers you cast from, so check it before you attach it.
+Say which version of FCube TV (shown under **About** on the **Source** screen) and Windows you use, what you did, and what happened instead of what you expected. For casting problems, `%APPDATA%\FCubeTV\cast.log` helps; it names your TV and the servers you cast from, so check it before you attach it.
 
 Don't post links to streams, channel lists or schedules, except public test streams. Requests to add sources will be closed.
 

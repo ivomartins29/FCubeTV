@@ -1,4 +1,6 @@
 using System;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -8,7 +10,24 @@ namespace WPFWebApp.Views;
 
 public partial class SourceView : UserControl
 {
-    public SourceView() => InitializeComponent();
+    public SourceView()
+    {
+        InitializeComponent();
+        Version.Text = $"FCube TV {typeof(SourceView).Assembly.GetName().Version?.ToString(3)}";
+    }
+
+    // Opens in the default browser.
+    private void Link_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo((string)((Button)sender).Tag) { UseShellExecute = true });
+        }
+        catch (Win32Exception)
+        {
+            // Windows has no browser to open it with.
+        }
+    }
 }
 
 /// <summary>Visible when there is a value: only rows inside a list can be removed.</summary>
