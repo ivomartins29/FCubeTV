@@ -13,7 +13,11 @@ A Windows (WPF) app that reads a TV programme schedule of sports games and lists
 
 The app ships without a schedule address. Set one on the **Source** screen in the sidebar. It must be an `https://` address, either of a text file in the format the app parses or of a web page that loads such a file, and it is saved in `%APPDATA%\GameTime\source.txt`. You are responsible for the source you use.
 
-The **24/7 Channels** screen reads optional channel list addresses from the same **Source** screen, one per line, and shows the lists together. Each is an `https://` text file with one `Name - https://…` line per channel, or an M3U playlist. `http://` entries are marked **http**: they are unencrypted, and play only if they are HLS or DASH streams. It is saved in `%APPDATA%\GameTime\channels.txt`.
+Each address on the **Source** screen can be given a name, and has a switch: one that is off stays saved but isn't used. A stream's name is shown as its title in the player. **Games**, **24/7 Channels** and **Play link** appear in the sidebar only when their address is set and switched on.
+
+The **24/7 Channels** screen reads optional channel list addresses from the same **Source** screen (**Add list** adds another), and shows the lists together. Each is an `https://` text file with one `Name - https://…` line per channel, or an M3U playlist. `http://` entries are marked **http**: they are unencrypted, and play only if they are HLS or DASH streams. It is saved in `%APPDATA%\GameTime\channels.txt`.
+
+The **Source** screen also takes an optional `https://` `.m3u8` or `.mpd` stream address, which is filled in on the **Play link** screen. It is saved in `%APPDATA%\GameTime\stream.txt`.
 
 Search finds channels by name or group. The list of groups narrows to those with a match. When an M3U list sets `group-title`, every group is listed beside the channels; picking one also limits the list in the player to it.
 

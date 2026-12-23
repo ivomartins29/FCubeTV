@@ -24,7 +24,8 @@ public sealed class MainViewModel : ObservableObject
 
         Source = new SourceViewModel(async () =>
         {
-            Show(Settings.IsValidUrl(Settings.SourceUrl) ? Section.Games : Section.Channels);
+            Link.Reload();
+            Show(FirstSection());
             await Games.LoadAsync();
         });
 
@@ -35,6 +36,8 @@ public sealed class MainViewModel : ObservableObject
         });
         BackCommand = new RelayCommand(Back);
         ToggleFullscreenCommand = new RelayCommand(() => IsFullscreen = Player != null && !IsFullscreen);
+
+        Show(FirstSection());
     }
 
     public GamesViewModel Games { get; }
@@ -48,6 +51,11 @@ public sealed class MainViewModel : ObservableObject
     public ICommand ShowCommand { get; }
     public ICommand BackCommand { get; }
     public ICommand ToggleFullscreenCommand { get; }
+
+    // A menu entry appears once its address is set up and switched on. Source is always there.
+    public bool HasGames => Settings.IsValidUrl(Settings.SourceUrl);
+    public bool HasChannels => Settings.Lines(Settings.ChannelsUrl).Length > 0;
+    public bool HasLink => Settings.StreamUrl.Length > 0;
 
     public bool IsGames => _section == Section.Games;
     public bool IsChannels => _section == Section.Channels;
@@ -70,6 +78,12 @@ public sealed class MainViewModel : ObservableObject
 
     public bool IsFullscreen { get => _isFullscreen; set => Set(ref _isFullscreen, value); }
 
+    private Section FirstSection() =>
+        HasGames ? Section.Games
+        : HasChannels ? Section.Channels
+        : HasLink ? Section.Link
+        : Section.Source;
+
     private void Show(Section section)
     {
         _section = section;
@@ -89,6 +103,9 @@ public sealed class MainViewModel : ObservableObject
 
     private void RaisePages()
     {
+        Raise(nameof(HasGames));
+        Raise(nameof(HasChannels));
+        Raise(nameof(HasLink));
         Raise(nameof(IsGames));
         Raise(nameof(IsChannels));
         Raise(nameof(IsLink));
