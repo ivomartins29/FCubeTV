@@ -32,41 +32,41 @@
                 </StackPanel>
 
                 <StackPanel>
-                    <ToggleButton Style="{StaticResource NavButton}" IsChecked="{Binding IsGames, Mode=OneWay}"
-                                  Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:Section.Games}"
-                                  AutomationProperties.Name="Games"
-                                  Visibility="{Binding HasGames, Converter={StaticResource Visible}}">
+                    <views:NavButton Style="{StaticResource NavButton}" IsChecked="{Binding IsGames, Mode=OneWay}"
+                                     Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:Section.Games}"
+                                     AutomationProperties.Name="Games"
+                                     Visibility="{Binding HasGames, Converter={StaticResource Visible}}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE787;"/>
                             <TextBlock Text="Games" Margin="12,0,0,0"/>
                         </StackPanel>
-                    </ToggleButton>
-                    <ToggleButton Style="{StaticResource NavButton}" IsChecked="{Binding IsChannels, Mode=OneWay}"
-                                  Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:Section.Channels}"
-                                  AutomationProperties.Name="24/7 Channels"
-                                  Visibility="{Binding HasChannels, Converter={StaticResource Visible}}">
+                    </views:NavButton>
+                    <views:NavButton Style="{StaticResource NavButton}" IsChecked="{Binding IsChannels, Mode=OneWay}"
+                                     Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:Section.Channels}"
+                                     AutomationProperties.Name="24/7 Channels"
+                                     Visibility="{Binding HasChannels, Converter={StaticResource Visible}}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE7F4;"/>
                             <TextBlock Text="24/7 Channels" Margin="12,0,0,0"/>
                         </StackPanel>
-                    </ToggleButton>
-                    <ToggleButton Style="{StaticResource NavButton}" IsChecked="{Binding IsLink, Mode=OneWay}"
-                                  Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:Section.Link}"
-                                  AutomationProperties.Name="Play link"
-                                  Visibility="{Binding HasLink, Converter={StaticResource Visible}}">
+                    </views:NavButton>
+                    <views:NavButton Style="{StaticResource NavButton}" IsChecked="{Binding IsLink, Mode=OneWay}"
+                                     Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:Section.Link}"
+                                     AutomationProperties.Name="Play link"
+                                     Visibility="{Binding HasLink, Converter={StaticResource Visible}}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE768;"/>
                             <TextBlock Text="Play link" Margin="12,0,0,0"/>
                         </StackPanel>
-                    </ToggleButton>
-                    <ToggleButton Style="{StaticResource NavButton}" IsChecked="{Binding IsSource, Mode=OneWay}"
-                                  Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:Section.Source}"
-                                  AutomationProperties.Name="Source">
+                    </views:NavButton>
+                    <views:NavButton Style="{StaticResource NavButton}" IsChecked="{Binding IsSource, Mode=OneWay}"
+                                     Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:Section.Source}"
+                                     AutomationProperties.Name="Source">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE71B;"/>
                             <TextBlock Text="Source" Margin="12,0,0,0"/>
                         </StackPanel>
-                    </ToggleButton>
+                    </views:NavButton>
                 </StackPanel>
             </DockPanel>
         </Border>
