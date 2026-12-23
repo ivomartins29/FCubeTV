@@ -274,13 +274,7 @@ public static partial class ScheduleService
         if (!parts.Success)
             return code.ToUpperInvariant();
 
-        var name = parts.Groups["name"].Value.ToLowerInvariant() switch
-        {
-            "sporttv" => "Sport TV",
-            "eleven" => "Eleven",
-            var other => other.ToUpperInvariant()
-        };
-        var label = $"{name} {parts.Groups["number"].Value}";
+        var label = $"{parts.Groups["name"].Value.ToUpperInvariant()} {parts.Groups["number"].Value}";
 
         return languages.TryGetValue(code, out var language) ? $"{label} · {language}" : label;
     }
