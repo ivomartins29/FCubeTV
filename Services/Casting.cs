@@ -46,8 +46,7 @@ public static class Casting
 
     private static int? _chosenFrameRate;
 
-    private static readonly string FrameRateFile = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GameTime", "mirror-fps.txt");
+    private static readonly string FrameRateFile = AppFolder.File("mirror-fps.txt");
 
     private static int ReadFrameRate()
     {

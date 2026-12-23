@@ -21,7 +21,7 @@
             <Setter Property="CaretBrush" Value="{StaticResource Accent}"/>
         </Style>
 
-        <!-- One address: on or off, its name, and for a channel list a button to remove it -->
+        <!-- One address: on or off, its name, and for a row in a list a button to remove it -->
         <DataTemplate x:Key="Entry">
             <Grid Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
@@ -44,10 +44,10 @@
                     <TextBox Style="{StaticResource FieldText}" AutomationProperties.Name="Address"
                              Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}"/>
                 </Border>
-                <Button Grid.Column="3" Margin="8,0,0,0" Padding="10,8" ToolTip="Remove this list"
-                        AutomationProperties.Name="Remove list" CommandParameter="{Binding}"
-                        Command="{Binding DataContext.RemoveListCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                        Visibility="{Binding DataContext.RemoveListCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource HasValue}, FallbackValue=Collapsed}">
+                <Button Grid.Column="3" Margin="8,0,0,0" Padding="10,8" ToolTip="Remove this address"
+                        AutomationProperties.Name="Remove address" CommandParameter="{Binding}"
+                        Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                        Visibility="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource HasValue}, FallbackValue=Collapsed}">
                     <TextBlock Style="{StaticResource Icon}" FontSize="12" Text="&#xE711;"/>
                 </Button>
             </Grid>
@@ -69,7 +69,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="32,24,32,24" MaxWidth="640" HorizontalAlignment="Left">
             <TextBlock Style="{StaticResource Title}" Text="Source"/>
-            <TextBlock Style="{StaticResource Subtitle}" Text="Where GameTime reads the games schedule, channel list and stream from."/>
+            <TextBlock Style="{StaticResource Subtitle}" Text="Where FCube TV reads the games schedule, channel list and stream from."/>
 
             <Border Margin="0,24,0,0" Padding="24" CornerRadius="12" Width="600" Background="{StaticResource Surface}"
                     BorderBrush="{StaticResource Line}" BorderThickness="1">
@@ -81,10 +81,11 @@
                     <ItemsControl ItemsSource="{Binding ChannelLists}" ItemTemplate="{StaticResource Entry}" Focusable="False"/>
                     <Button Content="Add list" HorizontalAlignment="Left" Command="{Binding AddListCommand}"/>
 
-                    <TextBlock Text="Stream address (https, .m3u8 or .mpd, optional)" FontWeight="SemiBold" Margin="0,18,0,10"/>
-                    <ContentControl Content="{Binding Stream}" ContentTemplate="{StaticResource Entry}" Focusable="False"/>
+                    <TextBlock Text="Stream addresses (https, .m3u8 or .mpd, optional)" FontWeight="SemiBold" Margin="0,18,0,10"/>
+                    <ItemsControl ItemsSource="{Binding Streams}" ItemTemplate="{StaticResource Entry}" Focusable="False"/>
+                    <Button Content="Add stream" HorizontalAlignment="Left" Command="{Binding AddStreamCommand}"/>
 
-                    <TextBlock Text="{Binding Error}" Foreground="#FF7A7A" Margin="0,0,0,8"/>
+                    <TextBlock Text="{Binding Error}" Foreground="#FF7A7A" Margin="0,10,0,8"/>
                     <TextBlock Text="You are responsible for the source you enter and for having the right to access its content."
                                Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,18"/>
                     <Button Style="{StaticResource PrimaryButton}" Content="Save" Width="110" HorizontalAlignment="Left"

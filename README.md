@@ -1,23 +1,32 @@
-# WPFWebApp
+<img src="Assets/icon.png" alt="" width="96">
 
-A Windows (WPF) app that reads a TV programme schedule of sports games and lists the games. Opening a game loads its page in an embedded WebView2 browser.
+# FCube TV
+
+A Windows app for watching live sports, 24/7 channels and stream links in one place, and sending them to a TV.
+
+- **Games**: lists the games from a TV programme schedule and opens each one in the built-in player.
+- **24/7 Channels**: shows channels from your own lists or M3U playlists, with search and groups.
+- **Play link**: plays saved HLS and DASH stream addresses.
+- **Cast**: sends a stream, or a live video of the player, to a TV with Chromecast built-in.
+
+It comes without any schedule, channels or streams: you add your own on the **Source** screen. FCube TV was called GameTime before.
 
 ## Requirements
 
-- Windows 10 or 11
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) to build, and the .NET 10 Desktop Runtime to run
+- Windows 10 or 11 (the installer needs a 64-bit Windows 10 version 1809 or later)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) to build, and the .NET 10 Desktop Runtime to run a build of your own; the installer includes the runtime
 - [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (already installed on most up-to-date Windows machines)
 - Internet access: the schedule is downloaded each time you open or refresh the games list
 
 ## Schedule source
 
-The app ships without a schedule address. Set one on the **Source** screen in the sidebar. It must be an `https://` address, either of a text file in the format the app parses or of a web page that loads such a file, and it is saved in `%APPDATA%\GameTime\source.txt`. Streams in it with `http://` addresses are marked **http**: they are unencrypted. You are responsible for the source you use.
+The app ships without a schedule address. Set one on the **Source** screen in the sidebar. It must be an `https://` address, either of a text file in the format the app parses or of a web page that loads such a file, and it is saved in `%APPDATA%\FCubeTV\source.txt`. Streams in it with `http://` addresses are marked **http**: they are unencrypted. You are responsible for the source you use.
 
 Each address on the **Source** screen can be given a name, and has a switch: one that is off stays saved but isn't used. A stream's name is shown as its title in the player. **Games**, **24/7 Channels** and **Play link** appear in the sidebar only when their address is set and switched on.
 
-The **24/7 Channels** screen reads optional channel list addresses from the same **Source** screen (**Add list** adds another), and shows the lists together. Each is an `https://` text file with one `Name - https://…` line per channel, or an M3U playlist. `http://` entries are marked **http**: they are unencrypted, and play only if they are HLS or DASH streams. It is saved in `%APPDATA%\GameTime\channels.txt`.
+The **24/7 Channels** screen reads optional channel list addresses from the same **Source** screen (**Add list** adds another), and shows the lists together. Each is an `https://` text file with one `Name - https://…` line per channel, or an M3U playlist. `http://` entries are marked **http**: they are unencrypted, and play only if they are HLS or DASH streams. It is saved in `%APPDATA%\FCubeTV\channels.txt`.
 
-The **Source** screen also takes an optional `https://` `.m3u8` or `.mpd` stream address, which is filled in on the **Play link** screen. It is saved in `%APPDATA%\GameTime\stream.txt`.
+The **Source** screen also takes optional `https://` `.m3u8` or `.mpd` stream addresses (**Add stream** adds another), which are listed on the **Play link** screen. With more than one, the player lists them beside the video so you can switch. They are saved in `%APPDATA%\FCubeTV\stream.txt`.
 
 Search finds channels by name or group. The list of groups narrows to those with a match. When an M3U list sets `group-title`, every group is listed beside the channels; picking one also limits the list in the player to it.
 
@@ -41,34 +50,45 @@ Streams the TV can't fetch itself (because the server wants request headers, or 
 
 ## Connection problems
 
-Failed downloads and streams are retried automatically, and a stream that stays unreachable switches to the next source. The last schedule is kept in `%APPDATA%\GameTime\schedule.txt` for up to 24 hours, so the list shows at once on the next start and stays available if a refresh fails.
+Failed downloads and streams are retried automatically, and a stream that stays unreachable switches to the next source. The last schedule is kept in `%APPDATA%\FCubeTV\schedule.txt` for up to 24 hours, so the list shows at once on the next start and stays available if a refresh fails.
 
 ## Run it with Visual Studio
 
-1. Open `GameTime.csproj` in Visual Studio 2022 with the **.NET desktop development** workload.
+1. Open `FCubeTV.csproj` in Visual Studio 2022 with the **.NET desktop development** workload.
 2. Press **F5** (or **Debug > Start Debugging**).
 
 ## Run it from the command line
 
-Run these from the `GameTimeApp` folder:
+Run these from the repository folder:
 
 ```powershell
-dotnet restore GameTime.csproj
+dotnet restore FCubeTV.csproj
 ```
 
 ```powershell
-dotnet run --project GameTime.csproj
+dotnet run --project FCubeTV.csproj
 ```
 
 To build a release version without running it:
 
 ```powershell
-dotnet build GameTime.csproj -c Release
+dotnet build FCubeTV.csproj -c Release
 ```
 
 The executable is written to `bin\Release\net10.0-windows\`.
 
+## Build the installer
+
+With [Inno Setup 6](https://jrsoftware.org/isinfo.php) installed (`winget install JRSoftware.InnoSetup`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\build.ps1 -Version 1.1.0
+```
+
+This writes `installer\Output\FCubeTV-Setup-1.1.0.exe`. It installs for the current user without administrator rights and includes the .NET runtime. Raise `-Version` for each new release. Uninstalling keeps your settings in `%APPDATA%\FCubeTV`. Installing over a version from when the app was called GameTime replaces it, and its settings are moved to the new folder on the first start.
+
 ## Notes
 
-- `WPFWebApp.sln` also lists a `SetupApp` installer project (`..\SetupApp\SetupApp.vdproj`) that is not included in this repository. Open or build `GameTime.csproj` directly instead of the solution.
-- Game pages open in WebView2 and keep their data in `%APPDATA%\GameTime`.
+- `WPFWebApp.sln` also lists a `SetupApp` installer project (`..\SetupApp\SetupApp.vdproj`) that is not included in this repository. Open or build `FCubeTV.csproj` directly instead of the solution.
+- Game pages open in WebView2 and keep their data in `%APPDATA%\FCubeTV`.
+- The icon is drawn in `Assets\icon.svg`. `icon.png` and `icon.ico` (16 to 256 pixels) are made from it, so update all three together.

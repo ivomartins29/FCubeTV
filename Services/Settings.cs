@@ -8,7 +8,7 @@ namespace WPFWebApp.Services;
 
 public static class Settings
 {
-    private static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GameTime");
+    private static readonly string Folder = AppFolder.Path;
     private static readonly string SourceFile = Path.Combine(Folder, "source.txt");
     private static readonly string ChannelsFile = Path.Combine(Folder, "channels.txt");
     private static readonly string StreamFile = Path.Combine(Folder, "stream.txt");
@@ -26,10 +26,10 @@ public static class Settings
         set => Write(ChannelsFile, value);
     }
 
-    public static SourceEntry Stream
+    public static IReadOnlyList<SourceEntry> Streams
     {
-        get => Read(StreamFile).FirstOrDefault() ?? new SourceEntry();
-        set => Write(StreamFile, new[] { value });
+        get => Read(StreamFile);
+        set => Write(StreamFile, value);
     }
 
     // The addresses in use: empty when unset or switched off.
@@ -39,7 +39,11 @@ public static class Settings
     public static string ChannelsUrl =>
         string.Join('\n', ChannelLists.Where(entry => entry.Enabled).Select(entry => entry.Url));
 
-    public static string StreamUrl => Stream is { Enabled: true } entry ? entry.Url : string.Empty;
+    /// <summary>The saved streams in use, each under its name or else its place in the list.</summary>
+    public static IReadOnlyList<StreamSource> ActiveStreams =>
+        Streams.Where(entry => entry.Enabled)
+            .Select((entry, index) => new StreamSource(entry.Name.Length > 0 ? entry.Name : $"Stream {index + 1}", entry.Url))
+            .ToList();
 
     public static string[] Lines(string text) =>
         text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

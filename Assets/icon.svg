@@ -3,11 +3,10 @@
     <stop offset="0" stop-color="#62F2DA"/><stop offset="1" stop-color="#14BCA3"/>
   </linearGradient>
   <path d="M64,8 H192 C222.9,8 248,33.1 248,64 V192 C248,222.9 222.9,248 192,248 H64 C33.1,248 8,222.9 8,192 V64 C8,33.1 33.1,8 64,8 Z" fill="url(#g)"/>
-  <g fill="none" stroke="#04211C" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M128,68 A72,72 0 1 1 127.9,68 Z" stroke-width="20"/>
-    <path d="M112,40 H144" stroke-width="18"/>
-    <path d="M128,44 V66" stroke-width="18"/>
-    <path d="M184,84 L198,70" stroke-width="18"/>
-    <path d="M110,110 L164,140 L110,170 Z" fill="#04211C" stroke-width="12"/>
+  <g stroke-width="12" stroke-linejoin="round">
+    <path d="M52,76 L84,44 H200 L168,76 Z" fill="#0C6153" stroke="#0C6153"/>
+    <path d="M180,88 L212,56 V172 L180,204 Z" fill="#084338" stroke="#084338"/>
+    <path d="M44,96 H160 V212 H44 Z" fill="#04211C" stroke="#04211C"/>
+    <path d="M82,122 L134,154 L82,186 Z" fill="#62F2DA" stroke="#62F2DA"/>
   </g>
 </svg>

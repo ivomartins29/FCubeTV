@@ -127,8 +127,7 @@ public static partial class ScheduleService
         }
     }
 
-    public static string CacheFile { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GameTime", "schedule.txt");
+    public static string CacheFile { get; } = AppFolder.File("schedule.txt");
 
     private static void SaveCache(string url, string content)
     {

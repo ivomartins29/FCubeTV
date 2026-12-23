@@ -19,8 +19,8 @@ public sealed class MainViewModel : ObservableObject
         Channels = new ChannelsViewModel(channel =>
             Player = new PlayerViewModel(this, channel.Label, new[] { channel }, channel, Channels!.InCountry));
 
-        Link = new LinkViewModel(stream =>
-            Player = new PlayerViewModel(this, stream.Label, new[] { stream }, stream));
+        Link = new LinkViewModel((stream, others) =>
+            Player = new PlayerViewModel(this, stream.Label, new[] { stream }, stream, others));
 
         Source = new SourceViewModel(async () =>
         {
@@ -55,7 +55,7 @@ public sealed class MainViewModel : ObservableObject
     // A menu entry appears once its address is set up and switched on. Source is always there.
     public bool HasGames => Settings.IsValidUrl(Settings.SourceUrl);
     public bool HasChannels => Settings.Lines(Settings.ChannelsUrl).Length > 0;
-    public bool HasLink => Settings.StreamUrl.Length > 0;
+    public bool HasLink => Settings.ActiveStreams.Count > 0;
 
     public bool IsGames => _section == Section.Games;
     public bool IsChannels => _section == Section.Channels;
